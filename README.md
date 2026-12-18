@@ -102,3 +102,61 @@ His `explain-diff` workflow and talk laid out the core ideas behind these genera
 * **Quizzes as a speed regulator** — spaced-repetition checks (inspired by **Andy Matuschak** and **Michael Nielsen**) to confirm you actually understand a change before moving on.
 
 Also referenced in the talk: **Margaret-Anne Storey** and **Simon Willison** (*cognitive debt*), **Seymour Papert** (*microworlds / "Mathland"*), and **Alan Kay** (*A Personal Computer for Children of All Ages*).
+
+## Ugly CLI output example.
+python3 scripts/build_pr_tutorial.py \
+  --ref a925b97 \
+  --slug hitl-routing-proactive-daemon \
+  --title "JEPA Front-Door, HITL Gating, Fast Routing & Proactive Daemon" \
+  2>&1 | tee /tmp/build_tut_hitl-routing-proactive-daemon.log
+Endpoint http://192.168.137.1:11434 | Model qwen4-cc:latest | Ref a925b97~1..a925b97 -> 2026-12-18-hitl-routing-proactive-daemon.html
+Files: 14, Hunks: 61
+  [01_overview] attempt 1/5...
+    [100 tok, 30.5/s]
+    [200 tok, 44.2/s]
+    [300 tok, 51.8/s]
+    [400 tok, 54.2/s]
+    [500 tok, 58.5/s]
+    [600 tok, 60.4/s]
+    [700 tok, 62.7/s]
+    [800 tok, 63.5/s]
+    [900 tok, 64.6/s]
+    [1000 tok, 66.5/s]
+    [1100 tok, 68.1/s]
+    [1200 tok, 69.1/s]
+    [1300 tok, 68.7/s]
+    [1400 tok, 67.6/s]
+    [1500 tok, 67.1/s]
+    [1600 tok, 66.8/s]
+    [1700 tok, 66.6/s]
+    [1800 tok, 66.6/s]
+    [1900 tok, 66.2/s]
+    [2000 tok, 64.8/s]
+    [2100 tok, 64.6/s]
+    [2200 tok, 64.3/s]
+    [2300 tok, 64.6/s]
+    [2400 tok, 63.9/s]
+  [01_overview] PASS (37.7s)
+  [02_f1_b1] attempt 1/5...
+         ///////
+    [1000 tok, 90.0/s]
+    [1100 tok, 90.6/s]
+    [1200 tok, 91.4/s]
+  [02_f14_b1] PASS (13.7s)
+  [03_final_quiz] attempt 1/5...
+    [100 tok, 38.6/s]
+    [200 tok, 55.2/s]
+    [300 tok, 63.0/s]
+    [400 tok, 68.0/s]
+    [500 tok, 69.7/s]
+    [600 tok, 64.6/s]
+    [700 tok, 61.6/s]
+    [800 tok, 61.2/s]
+    [900 tok, 59.0/s]
+    [1000 tok, 57.4/s]
+    [1100 tok, 56.5/s]
+    [1200 tok, 56.4/s]
+  [03_final_quiz] PASS (22.7s)
+[toc] Updated /home/steve/dev/ContextCut-PRO/docs/tutorials.html (3 items)
+[git] Committed and pushed docs/2026-12-18-hitl-routing-proactive-daemon.html, docs/tutorials.html to origin/main
+SUCCESS! Wrote /home/steve/dev/ContextCut-PRO/docs/2026-12-18-hitl-routing-proactive-daemon.html
