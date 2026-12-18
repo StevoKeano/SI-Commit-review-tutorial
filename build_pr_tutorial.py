@@ -1017,8 +1017,6 @@ def update_tutorials_toc(docs_dir: Path, toc_html: Path):
         if f.name.lower() in {"index.html", "tutorials.html"}:
             continue
         raw = f.read_text("utf-8", errors="ignore")
-        if "ccOpsFab" in raw:
-            continue
         m = re.search(r"<title[^>]*>(.*?)</title>", raw, re.I | re.S)
         t = html_lib.unescape(re.sub(r"\s+", " ", m.group(1))) if m else f.stem
         dm = re.match(r"^(\d{4}-\d{2}-\d{2})-", f.name)
