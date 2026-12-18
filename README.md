@@ -89,3 +89,16 @@ python3 build_pr_tutorial.py --repo ~/dev/my-repo --ref HEAD --no-push
 ## Caching & Resuming
 
 Each validated LLM batch is cached under `/tmp/pr_tut_cache_<slug>/`. If a run fails partway through, simply re-run the exact same command **without** `--fresh` to resume from the failed batch.
+
+## Inspiration & Credits
+
+This tool was directly inspired by **Geoffrey Litt** (design engineer at Notion) and his talk at the AI Engineer conference (Design Engineering track), where he argued that humans still need to understand how AI-written code works—not just to verify correctness, but to **participate** creatively and avoid building up **cognitive debt**.
+
+His `explain-diff` workflow and talk laid out the core ideas behind these generated tutorials:
+
+* **Background & intuition before details** — teach the system and the mental model before showing raw diffs.
+* **Literate code diffs** — ordered, prose-guided walkthroughs instead of a flat list of changed files.
+* **Interactive figures & micro-worlds** — small simulations and visualizers that build intuition faster than static text.
+* **Quizzes as a speed regulator** — spaced-repetition checks (inspired by **Andy Matuschak** and **Michael Nielsen**) to confirm you actually understand a change before moving on.
+
+Also referenced in the talk: **Margaret-Anne Storey** and **Simon Willison** (*cognitive debt*), **Seymour Papert** (*microworlds / "Mathland"*), and **Alan Kay** (*A Personal Computer for Children of All Ages*).
