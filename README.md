@@ -4,6 +4,16 @@ Generate interactive, standalone HTML code-review tutorials (with KaTeX, Three.j
 
 Outputs are written to `<repo>/docs/<YYYY-MM-DD>-<slug>.html` and indexed in `<repo>/docs/tutorials.html`.
 
+## Live Demo
+
+**[Explore a Generated Tutorial: JEPA Visual Memory Inspector & Lazy Decode](https://stevokeano.github.io/SI-Commit-review-tutorial/2026-12-18-jepa-visual-memory.html)**
+
+This standalone HTML walkthrough was generated directly from a real multi-commit range (`6bb146b~1..ea06763`) in [ContextCut-PRO](https://github.com/StevoKeano/ContextCut-PRO) covering the visual memory inspector, image upload controls, and lazy VLM decode endpoints.
+
+* **Zero build step** — single self-contained HTML file with inline CSS, JS, and data.
+* **Interactive review** — hunk-by-hunk briefings, before/after prose, KaTeX math, Three.js 3D support, and spaced-repetition quizzes.
+* **Source file:** [`2026-12-18-jepa-visual-memory.html`](./2026-12-18-jepa-visual-memory.html)
+
 ## Usage
 
 Run against any local Git repository:
