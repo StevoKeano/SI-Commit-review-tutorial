@@ -104,11 +104,15 @@ His `explain-diff` workflow and talk laid out the core ideas behind these genera
 Also referenced in the talk: **Margaret-Anne Storey** and **Simon Willison** (*cognitive debt*), **Seymour Papert** (*microworlds / "Mathland"*), and **Alan Kay** (*A Personal Computer for Children of All Ages*).
 
 ## Ugly CLI output example.
+```bash
 python3 scripts/build_pr_tutorial.py \
   --ref a925b97 \
   --slug hitl-routing-proactive-daemon \
   --title "JEPA Front-Door, HITL Gating, Fast Routing & Proactive Daemon" \
   2>&1 | tee /tmp/build_tut_hitl-routing-proactive-daemon.log
+```
+
+```text
 Endpoint http://192.168.137.1:11434 | Model qwen4-cc:latest | Ref a925b97~1..a925b97 -> 2026-12-18-hitl-routing-proactive-daemon.html
 Files: 14, Hunks: 61
   [01_overview] attempt 1/5...
@@ -160,3 +164,4 @@ Files: 14, Hunks: 61
 [toc] Updated /home/steve/dev/ContextCut-PRO/docs/tutorials.html (3 items)
 [git] Committed and pushed docs/2026-12-18-hitl-routing-proactive-daemon.html, docs/tutorials.html to origin/main
 SUCCESS! Wrote /home/steve/dev/ContextCut-PRO/docs/2026-12-18-hitl-routing-proactive-daemon.html
+```
