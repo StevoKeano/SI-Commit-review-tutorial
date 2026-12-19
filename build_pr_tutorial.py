@@ -888,8 +888,10 @@ def stream_json_raw(sys_p, usr_p, no_think=True):
             raise RuntimeError(f"Truncated at {MAX_TOKENS}")
         return "".join(out)
     url = BASE_URL if (BASE_URL.endswith("/v1") or "/api/gateway" in BASE_URL) else BASE_URL + "/v1"
-    body = {"model": MODEL, "messages": msgs, "temperature": 0.2,
-            "max_tokens": MAX_TOKENS, "stream": True}
+    tok_key = "max_completion_tokens" if os.environ.get("USE_MAX_COMPLETION_TOKENS") == "1" else "max_tokens"
+    body = {"model": MODEL, "messages": msgs, tok_key: MAX_TOKENS, "stream": True}
+    if os.environ.get("USE_MAX_COMPLETION_TOKENS") != "1":
+        body["temperature"] = 0.2
     if USE_REASONING:
         body["reasoning_effort"] = "low"
         body["reasoning_budget_tokens"] = 128
