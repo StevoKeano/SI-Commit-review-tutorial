@@ -153,6 +153,8 @@ BASELINE_HTML = r"""<!DOCTYPE html>
   #srModal { display:none; position:fixed; inset:0; z-index:60; background:rgba(5,9,17,0.82); backdrop-filter:blur(4px); align-items:center; justify-content:center; padding:20px; }
   #srModal.open { display:flex; }
   .sr-modal-box { background:var(--panel); border:1px solid var(--border2); border-radius:12px; max-width:720px; width:100%; max-height:86vh; overflow-y:auto; padding:18px 20px; }
+  #hud.is-hidden, #threeHost.is-hidden { display:none !important; }
+  .pill-btn[aria-pressed="false"] { opacity:0.55; text-decoration:line-through; }
 </style>
 </head>
 <body>
@@ -166,6 +168,8 @@ BASELINE_HTML = r"""<!DOCTYPE html>
       <a class="pill-btn" href="tutorials.html">&larr; Tutorials</a>
       <button type="button" class="pill-btn" id="srOpenBtn">Review Due: 0</button>
       <button type="button" class="pill-btn" id="srResetBtn">Reset SR</button>
+      <button type="button" class="pill-btn" id="hudToggleBtn" aria-pressed="true" title="Toggle HUD (H)">Hide HUD</button>
+      <button type="button" class="pill-btn" id="threeToggleBtn" aria-pressed="true" title="Toggle 3D (3)">Hide 3D</button>
     </div>
     <ul id="moduleList"></ul>
     <div id="controls"></div>
@@ -266,6 +270,60 @@ grid.position.y = -0.02;
 scene.add(grid);
 const content = new THREE.Group();
 scene.add(content);
+
+// --- HUD & 3D hide/unhide toggles ---
+const hudToggleBtn = document.getElementById('hudToggleBtn');
+const threeToggleBtn = document.getElementById('threeToggleBtn');
+
+const viewState = {
+  hud: localStorage.getItem('prTutShowHud') !== '0',
+  three: localStorage.getItem('prTutShow3d') !== '0',
+};
+
+function syncViewToggles() {
+  hudEl.classList.toggle('is-hidden', !viewState.hud);
+  threeHost.classList.toggle('is-hidden', !viewState.three);
+
+  hudToggleBtn.setAttribute('aria-pressed', String(viewState.hud));
+  hudToggleBtn.textContent = viewState.hud ? 'Hide HUD' : 'Show HUD';
+  threeToggleBtn.setAttribute('aria-pressed', String(viewState.three));
+  threeToggleBtn.textContent = viewState.three ? 'Hide 3D' : 'Show 3D';
+
+  if (viewState.three) {
+    const w = threeHost.clientWidth || 1;
+    const h = threeHost.clientHeight || 1;
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    renderer.setSize(w, h, false);
+    renderer.render(scene, camera);
+  }
+
+  localStorage.setItem('prTutShowHud', viewState.hud ? '1' : '0');
+  localStorage.setItem('prTutShow3d', viewState.three ? '1' : '0');
+}
+
+hudToggleBtn.addEventListener('click', () => {
+  viewState.hud = !viewState.hud;
+  syncViewToggles();
+});
+
+threeToggleBtn.addEventListener('click', () => {
+  viewState.three = !viewState.three;
+  syncViewToggles();
+});
+
+window.addEventListener('keydown', (e) => {
+  if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key.toLowerCase() === 'h') {
+    viewState.hud = !viewState.hud;
+    syncViewToggles();
+  } else if (e.key === '3') {
+    viewState.three = !viewState.three;
+    syncViewToggles();
+  }
+});
+
+syncViewToggles();
 
 const KATEX_OPTS = {
   delimiters: [{ left: '$$', right: '$$', display: true }, { left: '$', right: '$', display: false }, { left: '\\(', right: '\\)', display: false }, { left: '\\[', right: '\\]', display: true }],
@@ -714,7 +772,7 @@ loadModule(modules[0]);
 let last = performance.now();
 function animate(now) {
   const dt = Math.min(((now || performance.now()) - last) / 1000, 0.05); last = now || performance.now();
-  if (visualWrap.style.display !== 'none') { if (activeMod && activeMod.tick) activeMod.tick(dt); controls.update(); renderer.render(scene, camera); }
+  if (visualWrap.style.display !== 'none') { if (activeMod && activeMod.tick) activeMod.tick(dt); controls.update(); if (!viewState.three) return; renderer.render(scene, camera); }
   requestAnimationFrame(animate);
 }
 requestAnimationFrame(animate);
