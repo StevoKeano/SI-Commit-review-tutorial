@@ -154,6 +154,7 @@ BASELINE_HTML = r"""<!DOCTYPE html>
   #srModal.open { display:flex; }
   .sr-modal-box { background:var(--panel); border:1px solid var(--border2); border-radius:12px; max-width:720px; width:100%; max-height:86vh; overflow-y:auto; padding:18px 20px; }
   #sidebar.is-collapsed { display:none !important; }
+  body.sidebar-collapsed #app { grid-template-columns:1fr !important; }
   #hudShowBtn {
     display:none;
     position:fixed;
