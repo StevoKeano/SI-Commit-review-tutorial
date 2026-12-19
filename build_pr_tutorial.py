@@ -1080,7 +1080,26 @@ def main():
     ref_raw = (args.ref or args.ref_pos or os.environ.get("TUTORIAL_REF") or "HEAD").strip()
     commit_sha, commit_range = resolve_ref(repo_dir, ref_raw)
     slug = slugify(args.slug or os.environ.get("TUTORIAL_SLUG") or (ref_raw if ref_raw.startswith("pr:") else commit_sha))
-    date_str = args.date or os.environ.get("TUTORIAL_DATE") or str(datetime.date.today())
+    commit_date = ""
+    if ref_raw.startswith("pr:"):
+        pr_num = ref_raw.split(":", 1)[1].strip()
+        try:
+            raw_date = subprocess.check_output(
+                [
+                    "gh", "pr", "view", pr_num,
+                    "--json", "mergedAt,createdAt",
+                    "-q", ".mergedAt // .createdAt",
+                ],
+                cwd=str(repo_dir),
+                text=True,
+            ).strip()
+            commit_date = raw_date[:10]
+        except Exception:
+            commit_date = ""
+    else:
+        commit_date = run_git(repo_dir, ["log", "-n", "1", "--format=%cs", commit_sha]).strip()
+
+    date_str = args.date or os.environ.get("TUTORIAL_DATE") or commit_date or str(datetime.date.today())
     target_filename = f"{date_str}-{slug}.html"
 
     docs_dir = repo_dir / "docs"
