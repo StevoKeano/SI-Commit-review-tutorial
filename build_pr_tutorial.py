@@ -155,6 +155,13 @@ BASELINE_HTML = r"""<!DOCTYPE html>
   .sr-modal-box { background:var(--panel); border:1px solid var(--border2); border-radius:12px; max-width:720px; width:100%; max-height:86vh; overflow-y:auto; padding:18px 20px; }
   #sidebar.is-collapsed { display:none !important; }
   body.sidebar-collapsed #app { grid-template-columns:1fr !important; }
+  #threeHost.is-collapsed { display:none !important; }
+  #threeToggleBtn {
+    position:fixed;
+    top:10px;
+    right:12px;
+    z-index:9999;
+  }
   #hudShowBtn {
     display:none;
     position:fixed;
@@ -172,6 +179,7 @@ BASELINE_HTML = r"""<!DOCTYPE html>
 <div id="app">
   <!-- right after <div id="app"> (outside #sidebar) -->
   <button id="hudShowBtn" type="button" class="pill-btn" title="Show side panel">Show &gt;&gt;&gt;</button>
+  <button id="threeToggleBtn" type="button" class="pill-btn" title="Toggle 3D view">Hide 3D</button>
   <aside id="sidebar">
     <div>
       <div class="side-head">
@@ -309,6 +317,25 @@ function setSidebarHidden(hidden) {
 
 hudHideBtn.addEventListener('click', () => setSidebarHidden(true));
 hudShowBtn.addEventListener('click', () => setSidebarHidden(false));
+
+// --- 3D viewport hide/show toggle ---
+const threeToggleBtn = document.getElementById('threeToggleBtn');
+let threeHidden = false;
+function setThreeHidden(hidden) {
+  threeHidden = hidden;
+  if (threeHost) threeHost.classList.toggle('is-collapsed', hidden);
+  if (threeToggleBtn) {
+    threeToggleBtn.textContent = hidden ? 'Show 3D' : 'Hide 3D';
+    threeToggleBtn.setAttribute('aria-pressed', String(!hidden));
+  }
+  if (!hidden && threeHost && threeHost.clientWidth > 0 && threeHost.clientHeight > 0) {
+    camera.aspect = threeHost.clientWidth / threeHost.clientHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(threeHost.clientWidth, threeHost.clientHeight, false);
+    renderer.render(scene, camera);
+  }
+}
+if (threeToggleBtn) threeToggleBtn.addEventListener('click', () => setThreeHidden(!threeHidden));
 function renderMath(el) { if (el && typeof window.renderMathInElement === 'function') window.renderMathInElement(el, KATEX_OPTS); }
 function disposeGroup(group) {
   group.traverse((obj) => {
