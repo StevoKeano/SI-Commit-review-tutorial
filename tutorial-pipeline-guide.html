@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Core Tutorial Generation Pipeline — Reference Guide</title>
+  <style>
+    :root {
+      --bg: #0b1220;
+      --panel: #111a2b;
+      --panel-2: #0f1726;
+      --border: #1e2a3d;
+      --border-2: #2c3e58;
+      --text: #e6edf7;
+      --muted: #94a3b8;
+      --accent: #7fd1ff;
+      --accent-dim: rgba(127, 209, 255, 0.12);
+      --ok: #4ade80;
+      --warn: #fbbf24;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.6;
+      font-size: 15px;
+    }
+    .wrap {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 36px 22px 72px;
+    }
+    header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 20px;
+      margin-bottom: 28px;
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 28px;
+      letter-spacing: -0.02em;
+    }
+    .subtitle {
+      color: var(--muted);
+      margin: 0;
+      font-size: 15px;
+    }
+    nav.toc {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 18px;
+    }
+    nav.toc a {
+      color: var(--accent);
+      text-decoration: none;
+      font-size: 13px;
+      padding: 5px 10px;
+      border: 1px solid var(--border-2);
+      border-radius: 6px;
+      background: var(--panel);
+    }
+    nav.toc a:hover {
+      background: var(--accent-dim);
+      border-color: var(--accent);
+    }
+    section {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 22px 24px;
+      margin-bottom: 22px;
+    }
+    h2 {
+      margin: 0 0 12px;
+      font-size: 19px;
+      color: var(--accent);
+    }
+    h3 {
+      margin: 18px 0 8px;
+      font-size: 15px;
+      color: #dbeafe;
+    }
+    p { margin: 0 0 12px; }
+    ul { margin: 8px 0 14px 20px; padding: 0; }
+    li { margin-bottom: 6px; }
+    code {
+      font-family: var(--mono);
+      font-size: 13px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid var(--border);
+      padding: 1px 5px;
+      border-radius: 4px;
+      color: #bae6fd;
+    }
+    .code-wrap {
+      position: relative;
+      margin: 10px 0 14px;
+    }
+    pre {
+      margin: 0;
+      padding: 14px 16px;
+      background: #080e1a;
+      border: 1px solid var(--border-2);
+      border-radius: 8px;
+      overflow-x: auto;
+      font-family: var(--mono);
+      font-size: 13px;
+      line-height: 1.5;
+      color: #e2e8f0;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      background: var(--panel);
+      color: var(--muted);
+      border: 1px solid var(--border-2);
+      border-radius: 5px;
+      padding: 3px 9px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .copy-btn:hover { color: var(--text); border-color: var(--accent); }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 10px 0 14px;
+      font-size: 13.5px;
+    }
+    th, td {
+      text-align: left;
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      background: var(--panel-2);
+    }
+    .callout {
+      border-left: 3px solid var(--warn);
+      background: rgba(251, 191, 36, 0.08);
+      padding: 10px 14px;
+      border-radius: 0 6px 6px 0;
+      margin: 12px 0;
+      font-size: 14px;
+    }
+    .callout.ok {
+      border-left-color: var(--ok);
+      background: rgba(74, 222, 128, 0.08);
+    }
+    .badge {
+      display: inline-block;
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: var(--accent-dim);
+      color: var(--accent);
+      border: 1px solid rgba(127, 209, 255, 0.3);
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Core Tutorial Generation Pipeline</h1>
+    <p class="subtitle">
+      Techniques, caching workflow, descriptive slug conventions, and cross-repo GitHub Pages linking for
+      <code>SI-Commit-review-tutorial</code> &amp; <code>ContextCut-PRO</code>.
+    </p>
+    <nav class="toc">
+      <a href="#architecture">1. Architecture</a>
+      <a href="#env-cli">2. Generation Command</a>
+      <a href="#caching">3. Cache &amp; Zero-LLM Rebuilds</a>
+      <a href="#slugs">4. Descriptive Slugs</a>
+      <a href="#commit-dates">5. Commit-Dated Filenames</a>
+      <a href="#cross-repo">6. Cross-Repo Index &amp; ?back=</a>
+      <a href="#batch-rebuild">7. Batch Rebuild Script</a>
+      <a href="#checklist">8. Sanity Checks</a>
+    </nav>
+  </header>
+
+  <section id="architecture">
+    <h2>1. Two-Repo Architecture</h2>
+    <p>
+      Keeping the generator separate from the generated documentation prevents duplicated HTML files from drifting out of sync.
+    </p>
+    <table>
+      <thead>
+        <tr><th>Repository / Path</th><th>Role</th><th>Hosted Output</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>~/dev/SI-Commit-review-tutorial</code></td>
+          <td>Generator script (<code>build_pr_tutorial.py</code>), HTML/CSS/JS template, and curated example index (<code>tutorials.html</code>).</td>
+          <td><code>stevokeano.github.io/SI-Commit-review-tutorial/</code></td>
+        </tr>
+        <tr>
+          <td><code>/tmp/test-si-tut</code></td>
+          <td>Synced checkout used to invoke <code>build_pr_tutorial.py</code> against target repos without dirtying the working tree.</td>
+          <td>Local execution only</td>
+        </tr>
+        <tr>
+          <td><code>~/dev/ContextCut-PRO/docs</code></td>
+          <td>Single source of truth for generated tutorial HTML pages and auto-updated <code>docs/tutorials.html</code>.</td>
+          <td><code>stevokeano.github.io/ContextCut-PRO/</code></td>
+        </tr>
+        <tr>
+          <td><code>/tmp/pr_tut_cache_&lt;slug&gt;</code></td>
+          <td>Per-slug section cache storing LLM outputs (<code>01_overview</code>, <code>02_f*_b*</code>, <code>03_final_quiz</code>) so template changes rebuild in seconds with zero LLM calls.</td>
+          <td>Local ephemeral cache</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="callout ok">
+      <strong>Rule of thumb:</strong> Never copy generated HTML tutorials into <code>SI-Commit-review-tutorial/docs/</code>. Link directly to the live <code>ContextCut-PRO</code> GitHub Pages URLs so there is only one copy to rebuild and maintain.
+    </div>
+  </section>
+
+  <section id="env-cli">
+    <h2>2. Standard Generation Command &amp; Environment</h2>
+    <p>
+      Running against a local Ollama endpoint requires explicitly clearing API key variables so the script does not attempt remote authentication, and disabling thinking/reasoning parameters when using non-thinking models.
+    </p>
+    <div class="code-wrap">
+      <button class="copy-btn" data-copy>Copy</button>
+      <pre><code>TUTORIAL_BASE_URL="http://192.168.137.1:11434" \
+TUTORIAL_MODEL="qwen4-cc:latest" \
+OLLAMA_NO_THINK=1 USE_REASONING_PARAMS=0 \
+env -u STRATA_API_KEY -u TUTORIAL_API_KEY \
+python3 /tmp/test-si-tut/build_pr_tutorial.py \
+  --repo "$HOME/dev/ContextCut-PRO" \
+  --ref 6965dda \
+  --firstKchars 0 \
+  --slug kb-curations-dict-schema \
+  --no-push</code></pre>
+    </div>
+    <ul>
+      <li><code>--ref &lt;sha&gt;</code>: Evaluates the diff <code>&lt;sha&gt;~1..&lt;sha&gt;</code>.</li>
+      <li><code>--firstKchars 0</code>: Disables prompt truncation of file diffs (pass full context).</li>
+      <li><code>--slug &lt;name&gt;</code>: Sets both the output filename suffix and the <code>/tmp/pr_tut_cache_&lt;slug&gt;</code> key.</li>
+      <li><code>--no-push</code>: Writes HTML and updates <code>docs/tutorials.html</code> locally without auto-committing, letting you verify and batch-push.</li>
+    </ul>
+  </section>
+
+  <section id="caching">
+    <h2>3. Section Caching &amp; Zero-LLM Template Rebuilds</h2>
+    <p>
+      <code>build_pr_tutorial.py</code> caches every generated section under <code>/tmp/pr_tut_cache_&lt;slug&gt;</code>. When you modify only the HTML/CSS/JS wrapper inside <code>build_pr_tutorial.py</code>:
+    </p>
+    <ol>
+      <li>Commit and push changes in <code>~/dev/SI-Commit-review-tutorial</code>.</li>
+      <li>Run <code>git -C /tmp/test-si-tut pull --ff-only</code> so the runner uses the new template.</li>
+      <li>Re-run <code>build_pr_tutorial.py</code> with the exact same <code>--slug</code> and <code>--ref</code>. Every section logs <code>SKIP (cached)</code> and only the final HTML assembly re-executes.</li>
+    </ol>
+    <p>
+      To rename a tutorial without regenerating LLM output, move the cache directory <code>/tmp/pr_tut_cache_&lt;old&gt;</code> to <code>/tmp/pr_tut_cache_&lt;new&gt;</code>, delete the old HTML file in <code>docs/</code>, and rebuild with the new <code>--slug</code>.
+    </p>
+  </section>
+
+  <section id="slugs">
+    <h2>4. Descriptive Slug Conventions</h2>
+    <p>
+      Prefer short, domain-prefixed slugs over raw commit SHAs (<code>commit-3f4e8b6</code>). You can auto-derive candidates from git commit subjects while stripping conventional-commit prefixes (e.g., <code>feat(kb):</code>):
+    </p>
+    <div class="code-wrap">
+      <button class="copy-btn" data-copy>Copy</button>
+      <pre><code>def slugify(subject: str, max_words: int = 5) -> str:
+    s = re.sub(r"^[a-z]+(\([^)]+\))?:\s*", "", subject.strip(), flags=re.I)
+    words = re.findall(r"[a-z0-9]+", s.lower())
+    return "-".join(words[:max_words])</code></pre>
+    </div>
+    <h3>Renamed Tutorial Mapping (ContextCut-PRO)</h3>
+    <table>
+      <thead>
+        <tr><th>Old Slug</th><th>Descriptive Slug</th><th>Commit Ref</th><th>Coverage</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>commit-3f4e8b6</code></td><td><code>kb-glossary-bm25-expansion</code></td><td><code>3f4e8b6</code></td><td>Glossary sidecar, BM25-only expansion, REST routes, tests</td></tr>
+        <tr><td><code>commit-6965dda</code></td><td><code>kb-curations-dict-schema</code></td><td><code>6965dda</code></td><td>Curations dict schema, authority/exclusion filtering, UI</td></tr>
+        <tr><td><code>commit-dca8e6c</code></td><td><code>kb-ontorank-scoring</code></td><td><code>dca8e6c</code></td><td>OntoRank authority, domain, and usage-frequency scoring</td></tr>
+        <tr><td><span class="badge">kept</span></td><td><code>hitl-routing-proactive-daemon</code></td><td><code>a925b97</code></td><td>HITL routing, fast router, proactive daemon</td></tr>
+        <tr><td><span class="badge">kept</span></td><td><code>jepa-front-door</code></td><td><code>6ab6923</code></td><td>JEPA front-door / gateway integration</td></tr>
+        <tr><td><span class="badge">kept</span></td><td><code>jepa-visual-memory</code></td><td><code>ea06763</code></td><td>JEPA visual memory inspector &amp; lazy decode</td></tr>
+        <tr><td><span class="badge">kept</span></td><td><code>878e373-orch-director</code></td><td><code>878e373</code></td><td>Orchestrator director</td></tr>
+        <tr><td><span class="badge">kept</span></td><td><code>context-mode-doctor</code></td><td><code>3405d3e</code></td><td>Context mode diagnostics / doctor</td></tr>
+        <tr><td><span class="badge">kept</span></td><td><code>context-mode-dual-fts5</code></td><td><code>59dbe36</code></td><td>Dual FTS5 context mode</td></tr>
+        <tr><td><span class="badge">kept</span></td><td><code>orchestrator-loop-breaker</code></td><td><code>1b56b2c</code></td><td>Tool-loop circuit breaker</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="commit-dates">
+    <h2>5. Commit-Dated Filenames &amp; Avoiding Stale Duplicates</h2>
+    <div class="callout">
+      <strong>Key gotcha:</strong> <code>build_pr_tutorial.py</code> prefixes output filenames with the <strong>git commit date</strong>, not the date you run the rebuild.
+    </div>
+    <p>
+      For example, rebuilding three tutorials on December 19 produced:
+    </p>
+    <ul>
+      <li><code>a925b97</code> &rarr; <code>2026-12-15-hitl-routing-proactive-daemon.html</code> (not <code>2026-12-18-*</code>)</li>
+      <li><code>6ab6923</code> &rarr; <code>2026-12-14-jepa-front-door.html</code> (not <code>2026-12-18-*</code>)</li>
+      <li><code>ea06763</code> &rarr; <code>2026-12-16-jepa-visual-memory.html</code> (not <code>2026-12-18-*</code>)</li>
+    </ul>
+    <p>
+      If older differently-dated HTML files remain in <code>docs/</code>, GitHub Pages keeps serving them and <code>docs/tutorials.html</code> will index both copies. Always delete superseded filenames before committing and verify link targets match the commit-dated filenames.
+    </p>
+  </section>
+
+  <section id="cross-repo">
+    <h2>6. Cross-Repo Index &amp; Bulletproof <code>?back=</code> Navigation</h2>
+    <p>
+      Because tutorial pages live on <code>ContextCut-PRO</code>, a relative <code>&lt;a href="tutorials.html"&gt;</code> always sends users to <code>ContextCut-PRO/tutorials.html</code>—even if they arrived from <code>SI-Commit-review-tutorial/tutorials.html</code>. Browser <code>document.referrer</code> and <code>history.length</code> are unreliable across tabs and strict referrer policies.
+    </p>
+    <p>
+      The reliable solution pairs a <code>?back=</code> query parameter on cross-repo index links with an allowlisted JS rewrite (falling back to <code>document.referrer</code> and finally relative <code>tutorials.html</code>):
+    </p>
+    <h3>Link format in <code>SI-Commit-review-tutorial/tutorials.html</code></h3>
+    <div class="code-wrap">
+      <button class="copy-btn" data-copy>Copy</button>
+      <pre><code>&lt;a href="https://stevokeano.github.io/ContextCut-PRO/2026-12-19-kb-ontorank-scoring.html?back=https://stevokeano.github.io/SI-Commit-review-tutorial/tutorials.html"&gt;
+  &lt;span&gt;2026-12-19&lt;/span&gt;
+  &lt;strong&gt;OntoRank authority/domain/usage scoring (dca8e6c)&lt;/strong&gt;
+  &lt;small&gt;ContextCut-PRO&lt;/small&gt;
+&lt;/a&gt;</code></pre>
+    </div>
+    <h3>Handler inside <code>build_pr_tutorial.py</code></h3>
+    <div class="code-wrap">
+      <button class="copy-btn" data-copy>Copy</button>
+      <pre><code>const backTutorialsBtn = document.getElementById('backTutorialsBtn');
+if (backTutorialsBtn) {
+  try {
+    const backParam = new URLSearchParams(window.location.search).get('back');
+    if (backParam) {
+      const u = new URL(backParam);
+      if (u.protocol === 'https:' &amp;&amp; u.hostname === 'stevokeano.github.io') {
+        backTutorialsBtn.href = u.href;
+      }
+    }
+  } catch (_) {}
+  backTutorialsBtn.addEventListener('click', (e) => {
+    if (backTutorialsBtn.getAttribute('href') !== 'tutorials.html') return;
+    try {
+      if (document.referrer &amp;&amp; new URL(document.referrer).href !== window.location.href &amp;&amp; window.history.length &gt; 1) {
+        e.preventDefault();
+        window.history.back();
+      }
+    } catch (_) {}
+  });
+}</code></pre>
+    </div>
+  </section>
+
+  <section id="batch-rebuild">
+    <h2>7. Batch Rebuild Script (All 10 Cached Tutorials)</h2>
+    <p>
+      Run this after any template update in <code>build_pr_tutorial.py</code> (once <code>/tmp/test-si-tut</code> has pulled the latest commit):
+    </p>
+    <div class="code-wrap">
+      <button class="copy-btn" data-copy>Copy</button>
+      <pre><code>python3 - &lt;&lt;'EOF'
+import os, subprocess
+from pathlib import Path
+
+repo = Path.home() / "dev/ContextCut-PRO"
+env = os.environ.copy()
+env.pop("STRATA_API_KEY", None)
+env.pop("TUTORIAL_API_KEY", None)
+env.update({
+    "TUTORIAL_BASE_URL": "http://192.168.137.1:11434",
+    "TUTORIAL_MODEL": "qwen4-cc:latest",
+    "OLLAMA_NO_THINK": "1",
+    "USE_REASONING_PARAMS": "0",
+})
+
+targets = [
+    ("878e373-orch-director", "878e373"),
+    ("kb-glossary-bm25-expansion", "3f4e8b6"),
+    ("kb-curations-dict-schema", "6965dda"),
+    ("kb-ontorank-scoring", "dca8e6c"),
+    ("context-mode-doctor", "3405d3e"),
+    ("context-mode-dual-fts5", "59dbe36"),
+    ("hitl-routing-proactive-daemon", "a925b97"),
+    ("jepa-front-door", "6ab6923"),
+    ("jepa-visual-memory", "ea06763"),
+    ("orchestrator-loop-breaker", "1b56b2c"),
+]
+
+failed = []
+for slug, ref in targets:
+    print(f"\n=== Rebuilding {slug} (ref: {ref}) ===")
+    res = subprocess.run([
+        "python3", "/tmp/test-si-tut/build_pr_tutorial.py",
+        "--repo", str(repo),
+        "--ref", ref,
+        "--firstKchars", "0",
+        "--slug", slug,
+        "--no-push",
+    ], env=env)
+    if res.returncode != 0:
+        failed.append((slug, ref, res.returncode))
+
+print(f"\nRebuilt: {len(targets) - len(failed)}/{len(targets)}")
+if failed:
+    for item in failed:
+        print("  FAILED:", item)
+EOF</code></pre>
+    </div>
+  </section>
+
+  <section id="checklist">
+    <h2>8. Quick Verification Commands</h2>
+    <div class="code-wrap">
+      <button class="copy-btn" data-copy>Copy</button>
+      <pre><code># 1. Confirm every generated tutorial includes the ?back= handler
+grep -L "backParam" ~/dev/ContextCut-PRO/docs/2026-*.html || echo "All tutorials have backParam"
+
+# 2. Check for stale commit-* links in tutorials.html
+grep -E "commit-(3f4e8b6|6965dda|dca8e6c)" ~/dev/ContextCut-PRO/docs/tutorials.html || echo "No stale commit-* links"
+
+# 3. Inspect generated files before committing
+ls -1 ~/dev/ContextCut-PRO/docs/*.html
+git -C ~/dev/ContextCut-PRO status -s docs/
+
+# 4. Syntax-check generator before pushing
+python3 -m py_compile ~/dev/SI-Commit-review-tutorial/build_pr_tutorial.py</code></pre>
+    </div>
+  </section>
+</div>
+
+<script>
+document.querySelectorAll('.copy-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const code = btn.nextElementSibling?.textContent || '';
+    navigator.clipboard.writeText(code).then(() => {
+      const prev = btn.textContent;
+      btn.textContent = 'Copied!';
+      setTimeout(() => { btn.textContent = prev; }, 1200);
+    });
+  });
+});
+</script>
+</body>
+</html>
