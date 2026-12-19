@@ -156,6 +156,7 @@ BASELINE_HTML = r"""<!DOCTYPE html>
   #sidebar.is-collapsed { display:none !important; }
   body.sidebar-collapsed #app { grid-template-columns:1fr !important; }
   #threeHost.is-collapsed { display:none !important; }
+  body.three-collapsed #proseTray { flex:1 1 auto !important; max-height:none !important; height:100% !important; border-top:none !important; }
   #threeToggleBtn {
     position:fixed;
     top:10px;
@@ -323,6 +324,7 @@ let threeHidden = false;
 function setThreeHidden(hidden) {
   threeHidden = hidden;
   if (threeHost) threeHost.classList.toggle('is-collapsed', hidden);
+  document.body.classList.toggle('three-collapsed', hidden);
   if (threeToggleBtn) {
     threeToggleBtn.textContent = hidden ? 'Show 3D' : 'Hide 3D';
     threeToggleBtn.setAttribute('aria-pressed', String(!hidden));
