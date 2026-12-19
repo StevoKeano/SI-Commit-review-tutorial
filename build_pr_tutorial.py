@@ -887,7 +887,7 @@ def stream_json_raw(sys_p, usr_p, no_think=True):
         if dr == "length":
             raise RuntimeError(f"Truncated at {MAX_TOKENS}")
         return "".join(out)
-    url = (BASE_URL if BASE_URL.endswith("/v1") else BASE_URL + "/v1")
+    url = BASE_URL if (BASE_URL.endswith("/v1") or "/api/gateway" in BASE_URL) else BASE_URL + "/v1"
     body = {"model": MODEL, "messages": msgs, "temperature": 0.2,
             "max_tokens": MAX_TOKENS, "stream": True}
     if USE_REASONING:
@@ -905,7 +905,13 @@ def stream_json_raw(sys_p, usr_p, no_think=True):
                 break
             c0 = json.loads(ln[6:]).get("choices", [{}])[0]
             fr = c0.get("finish_reason") or fr
-            pc = c0.get("delta", {}).get("content") or ""
+
+            delta = c0.get("delta", {})
+            rc = delta.get("reasoning") or delta.get("reasoning_content") or ""
+            if rc and n == 0:
+                print(".", end="", flush=True)  # heartbeat while thinking
+            pc = delta.get("content") or ""
+
             if pc:
                 out.append(pc)
                 n += 1
