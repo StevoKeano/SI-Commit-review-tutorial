@@ -217,7 +217,6 @@ BASELINE_HTML = r"""<!DOCTYPE html>
       <div id="proseTray">
         <div class="tray-head">
           <strong id="trayTitle">Narrative</strong>
-          <button type="button" class="pill-btn" id="trayToggleBtn">Collapse</button>
         </div>
         <div id="trayBody"></div>
       </div>
@@ -738,7 +737,7 @@ function buildControls(mod) {
 }
 function resize() { const w = Math.max(threeHost.clientWidth, 1), h = Math.max(threeHost.clientHeight, 1); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
 function setTrayOpen(open) { proseTray.classList.toggle('collapsed', !open); trayToggleBtn.textContent = open ? 'Collapse' : 'Expand'; setTimeout(resize, 20); }
-trayToggleBtn.addEventListener('click', () => setTrayOpen(proseTray.classList.contains('collapsed')));
+if (trayToggleBtn) trayToggleBtn.addEventListener('click', () => setTrayOpen(proseTray.classList.contains('collapsed')));
 
 function loadModule(mod) {
   activeMod = mod;
