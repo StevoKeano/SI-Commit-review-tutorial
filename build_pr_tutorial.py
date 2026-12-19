@@ -163,6 +163,9 @@ BASELINE_HTML = r"""<!DOCTYPE html>
     z-index:9999;
   }
   body.sidebar-collapsed #hudShowBtn { display:inline-block; }
+  .side-head { display:flex; align-items:flex-start; justify-content:space-between; gap:8px; }
+  .side-head h1 { margin:0; flex:1 1 auto; min-width:0; }
+  #hudHideBtn { flex:0 0 auto; white-space:nowrap; }
 </style>
 </head>
 <body>
@@ -171,7 +174,10 @@ BASELINE_HTML = r"""<!DOCTYPE html>
   <button id="hudShowBtn" type="button" class="pill-btn" title="Show side panel">Show &gt;&gt;&gt;</button>
   <aside id="sidebar">
     <div>
+      <div class="side-head">
       <h1>__TITLE__</h1>
+      <button id="hudHideBtn" type="button" class="pill-btn" title="Hide side panel">Hide &lt;&lt;&lt;</button>
+    </div>
       <div class="sub">__SUBTITLE__</div>
     </div>
     <div class="side-links">
@@ -179,7 +185,6 @@ BASELINE_HTML = r"""<!DOCTYPE html>
       <button type="button" class="pill-btn" id="srOpenBtn">Review Due: 0</button>
       <button type="button" class="pill-btn" id="srResetBtn">Reset SR</button>
       <!-- inside #sidebar button row -->
-      <button id="hudHideBtn" type="button" class="pill-btn" title="Hide side panel">Hide &lt;&lt;&lt;</button>
     </div>
     <ul id="moduleList"></ul>
     <div id="controls"></div>
