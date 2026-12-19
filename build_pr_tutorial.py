@@ -190,7 +190,7 @@ BASELINE_HTML = r"""<!DOCTYPE html>
       <div class="sub">__SUBTITLE__</div>
     </div>
     <div class="side-links">
-      <a class="pill-btn" href="tutorials.html">&larr; Tutorials</a>
+      <a class="pill-btn" id="backTutorialsBtn" href="tutorials.html">&larr; Tutorials</a>
       <button type="button" class="pill-btn" id="srOpenBtn">Review Due: 0</button>
       <button type="button" class="pill-btn" id="srResetBtn">Reset SR</button>
       <!-- inside #sidebar button row -->
@@ -317,6 +317,19 @@ function setSidebarHidden(hidden) {
 
 hudHideBtn.addEventListener('click', () => setSidebarHidden(true));
 hudShowBtn.addEventListener('click', () => setSidebarHidden(false));
+
+// --- Smart "← Tutorials" back button (returns to referring index when available) ---
+const backTutorialsBtn = document.getElementById('backTutorialsBtn');
+if (backTutorialsBtn) {
+  backTutorialsBtn.addEventListener('click', (e) => {
+    try {
+      if (document.referrer && new URL(document.referrer).href !== window.location.href && window.history.length > 1) {
+        e.preventDefault();
+        window.history.back();
+      }
+    } catch (_) {}
+  });
+}
 
 // --- 3D viewport hide/show toggle ---
 const threeToggleBtn = document.getElementById('threeToggleBtn');
