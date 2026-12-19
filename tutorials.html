@@ -1,7 +1,103 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>Code Change Tutorials</title><style>body{margin:0;padding:36px 20px;background:#0b1220;color:#e6edf7;font-family:system-ui,sans-serif;}a{color:#7fd1ff;}li{margin:10px 0;padding:12px;background:#111a2b;border:1px solid #1e2a3d;border-radius:8px;list-style:none;}ul{padding:0;max-width:860px;}</style></head><body><h1>Code Change Tutorials</h1><p><a href="index.html">&larr; Home</a></p><ul>
-<li><a href="https://stevokeano.github.io/ContextCut-PRO/2026-12-19-kb-ontorank-scoring.html?back=https://stevokeano.github.io/SI-Commit-review-tutorial/tutorials.html"><span>2026-12-19</span> <strong>OntoRank authority/domain/usage scoring (dca8e6c)</strong> <small>ContextCut-PRO</small></a></li>
-<li><a href="https://stevokeano.github.io/ContextCut-PRO/2026-12-19-kb-curations-dict-schema.html?back=https://stevokeano.github.io/SI-Commit-review-tutorial/tutorials.html"><span>2026-12-19</span> <strong>Curations sidecar, REST routes, and UI in qdrant_proxy_final.py (6965dda)</strong> <small>ContextCut-PRO</small></a></li>
-<li><a href="https://stevokeano.github.io/ContextCut-PRO/2026-12-16-jepa-visual-memory.html?back=https://stevokeano.github.io/SI-Commit-review-tutorial/tutorials.html"><span>2026-12-16</span> <strong>JEPA Visual Memory Inspector &amp; Lazy Decode</strong> <small>ContextCut-PRO</small></a></li>
-<li><a href="https://stevokeano.github.io/ContextCut-PRO/2026-12-15-hitl-routing-proactive-daemon.html?back=https://stevokeano.github.io/SI-Commit-review-tutorial/tutorials.html"><span>2026-12-15</span> <strong>HITL routing, fast router, and proactive daemon (a925b97)</strong> <small>ContextCut-PRO</small></a></li>
-<li><a href="https://stevokeano.github.io/ContextCut-PRO/2026-12-14-jepa-front-door.html?back=https://stevokeano.github.io/SI-Commit-review-tutorial/tutorials.html"><span>2026-12-14</span> <strong>JEPA front-door/gateway integration (6ab6923)</strong> <small>ContextCut-PRO</small></a></li>
-</ul></body></html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Code Change Tutorials</title>
+  <style>
+    body { margin: 0; padding: 36px 20px; background: #0b1220; color: #e6edf7; font-family: system-ui, sans-serif; }
+    a { color: #7fd1ff; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    a.tut-visited { color: #b794f4; }
+    a.tut-visited strong::after {
+      content: " ✓";
+      color: #4ade80;
+      font-weight: 600;
+      font-size: 0.9em;
+    }
+    li { margin: 10px 0; padding: 12px; background: #111a2b; border: 1px solid #1e2a3d; border-radius: 8px; list-style: none; }
+    ul { padding: 0; max-width: 860px; }
+    .meta-bar { max-width: 860px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; font-size: 13px; color: #94a3b8; }
+    .reset-btn { background: #111a2b; color: #94a3b8; border: 1px solid #2c3e58; border-radius: 6px; padding: 4px 10px; font-size: 12px; cursor: pointer; }
+    .reset-btn:hover { color: #e6edf7; border-color: #7fd1ff; }
+  </style>
+</head>
+<body>
+  <h1>Code Change Tutorials</h1>
+  <div class="meta-bar">
+    <a href="index.html">&larr; Home</a>
+    <button class="reset-btn" id="resetVisitedBtn" type="button">Reset viewed status</button>
+  </div>
+  <ul>
+    <li><a href="https://stevokeano.github.io/ContextCut-PRO/2026-12-19-kb-ontorank-scoring.html?back=https://stevokeano.github.io/SI-Commit-review-tutorial/tutorials.html"><span>2026-12-19</span> <strong>OntoRank authority/domain/usage scoring (dca8e6c)</strong> <small>ContextCut-PRO</small></a></li>
+    <li><a href="https://stevokeano.github.io/ContextCut-PRO/2026-12-19-kb-curations-dict-schema.html?back=https://stevokeano.github.io/SI-Commit-review-tutorial/tutorials.html"><span>2026-12-19</span> <strong>Curations sidecar, REST routes, and UI in qdrant_proxy_final.py (6965dda)</strong> <small>ContextCut-PRO</small></a></li>
+    <li><a href="https://stevokeano.github.io/ContextCut-PRO/2026-12-16-jepa-visual-memory.html?back=https://stevokeano.github.io/SI-Commit-review-tutorial/tutorials.html"><span>2026-12-16</span> <strong>JEPA Visual Memory Inspector &amp; Lazy Decode</strong> <small>ContextCut-PRO</small></a></li>
+    <li><a href="https://stevokeano.github.io/ContextCut-PRO/2026-12-15-hitl-routing-proactive-daemon.html?back=https://stevokeano.github.io/SI-Commit-review-tutorial/tutorials.html"><span>2026-12-15</span> <strong>HITL routing, fast router, and proactive daemon (a925b97)</strong> <small>ContextCut-PRO</small></a></li>
+    <li><a href="https://stevokeano.github.io/ContextCut-PRO/2026-12-14-jepa-front-door.html?back=https://stevokeano.github.io/SI-Commit-review-tutorial/tutorials.html"><span>2026-12-14</span> <strong>JEPA front-door/gateway integration (6ab6923)</strong> <small>ContextCut-PRO</small></a></li>
+  </ul>
+
+  <script>
+  (() => {
+    const KEY = 'si_tut_visited_v1';
+    const load = () => {
+      try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; }
+      catch (_) { return {}; }
+    };
+    const save = (data) => {
+      try { localStorage.setItem(KEY, JSON.stringify(data)); }
+      catch (_) {}
+    };
+    const normKey = (href) => {
+      try { return new URL(href, window.location.href).pathname; }
+      catch (_) { return href; }
+    };
+    const formatTs = (iso) => {
+      try {
+        return new Date(iso).toLocaleString(undefined, {
+          year: 'numeric', month: 'short', day: 'numeric',
+          hour: 'numeric', minute: '2-digit'
+        });
+      } catch (_) { return iso; }
+    };
+
+    const links = Array.from(document.querySelectorAll('ul li a'));
+    const applyState = () => {
+      const state = load();
+      links.forEach((a) => {
+        const k = normKey(a.href);
+        if (state[k]) {
+          a.classList.add('tut-visited');
+          a.title = `Last viewed: ${formatTs(state[k])}`;
+        } else {
+          a.classList.remove('tut-visited');
+          a.removeAttribute('title');
+        }
+      });
+    };
+
+    links.forEach((a) => {
+      const mark = () => {
+        const state = load();
+        state[normKey(a.href)] = new Date().toISOString();
+        save(state);
+        applyState();
+      };
+      a.addEventListener('click', mark);
+      a.addEventListener('auxclick', (e) => { if (e.button === 1) mark(); });
+    });
+
+    const resetBtn = document.getElementById('resetVisitedBtn');
+    if (resetBtn) {
+      resetBtn.addEventListener('click', () => {
+        localStorage.removeItem(KEY);
+        applyState();
+      });
+    }
+
+    applyState();
+    // Refresh if user navigates back via bfcache
+    window.addEventListener('pageshow', applyState);
+  })();
+  </script>
+</body>
+</html>
