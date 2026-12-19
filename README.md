@@ -36,6 +36,12 @@ python3 build_pr_tutorial.py --repo ~/dev/my-repo --ref pr:42 --slug pr-42-revie
 
 # Force a clean rebuild (ignore cached JSON batches in /tmp/pr_tut_cache_<slug>)
 python3 build_pr_tutorial.py --repo ~/dev/my-repo --ref abc1234 --slug my-feature --fresh
+
+# Include the full diff without truncation (useful for large commits/PRs)
+python3 build_pr_tutorial.py --repo /path/to/repo --ref <sha|range|pr:num> --firstKchars 0
+
+# Override the automatic commit/PR date prefix
+python3 build_pr_tutorial.py --repo /path/to/repo --ref <sha|range|pr:num> --date 2026-12-18
 ```
 
 ### CLI Flags
@@ -48,6 +54,7 @@ python3 build_pr_tutorial.py --repo ~/dev/my-repo --ref abc1234 --slug my-featur
 | `--title`, `--label` | `TUTORIAL_TITLE` | Page title override |
 | `--subtitle` | `TUTORIAL_SUBTITLE` | Page subtitle override |
 | `--date` | `TUTORIAL_DATE` | `YYYY-MM-DD` filename prefix (default: today) |
+| `--firstKchars` | `TUTORIAL_FIRST_K_CHARS` | `7500` | Max characters of the full diff included in the overview digest. Set to `0` for unlimited (no truncation). |
 | `--no-push` | — | Write HTML locally without staging, committing, or pushing |
 | `--fresh` | — | Ignore cached batch outputs and regenerate everything |
 
