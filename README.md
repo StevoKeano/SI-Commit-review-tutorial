@@ -100,6 +100,7 @@ His `explain-diff` workflow and talk laid out the core ideas behind these genera
 * **Literate code diffs** — ordered, prose-guided walkthroughs instead of a flat list of changed files.
 * **Interactive figures & micro-worlds** — small simulations and visualizers that build intuition faster than static text.
 * **Quizzes as a speed regulator** — spaced-repetition checks (inspired by **Andy Matuschak** and **Michael Nielsen**) to confirm you actually understand a change before moving on.
+**[The awesome presentation by Litt](https://www.youtube.com/watch?v=WkBPX-oDMnA)**
 
 Also referenced in the talk: **Margaret-Anne Storey** and **Simon Willison** (*cognitive debt*), **Seymour Papert** (*microworlds / "Mathland"*), and **Alan Kay** (*A Personal Computer for Children of All Ages*).
 
