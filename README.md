@@ -25,6 +25,19 @@ python3 build_pr_tutorial.py --repo /path/to/repo --ref <sha-or-range> --slug <s
 ### Common Examples
 
 ```bash
+# Public keyless gateway (Kilo AI free pool — no API key required)
+# Note: free/anonymous endpoints may log prompts and can be slow on reasoning models.
+# Only use on public repos with no secrets.
+export TUTORIAL_BASE_URL="https://api.kilo.ai/api/gateway"
+export TUTORIAL_MODEL="kilo-auto/free"
+unset STRATA_API_KEY TUTORIAL_API_KEY
+
+OLLAMA_NO_THINK=0 USE_REASONING_PARAMS=0 \
+python3 build_pr_tutorial.py \
+  --repo /path/to/repo \
+  --ref <commit-sha|range|pr:num> \
+  --firstKchars 0
+
 # Single commit (preview locally without committing or pushing)
 python3 build_pr_tutorial.py --repo ~/dev/my-repo --ref abc1234 --slug my-feature --no-push
 
