@@ -1074,8 +1074,18 @@ def main():
     ap.add_argument("--repo", default=None, help="Repository path (env: TUTORIAL_REPO)")
     ap.add_argument("--no-push", action="store_true")
     ap.add_argument("--fresh", action="store_true")
+    ap.add_argument(
+        "--firstKchars",
+        type=int,
+        default=None,
+        help="Max characters of full diff included in the overview digest (default: 7500; 0 = unlimited; env: TUTORIAL_FIRST_K_CHARS)",
+    )
     args = ap.parse_args()
-
+    first_k_chars = (
+        args.firstKchars
+        if args.firstKchars is not None
+        else int(os.environ.get("TUTORIAL_FIRST_K_CHARS", "7500"))
+    )
     repo_dir = Path(args.repo or os.environ.get("TUTORIAL_REPO", os.getcwd())).resolve()
     ref_raw = (args.ref or args.ref_pos or os.environ.get("TUTORIAL_REF") or "HEAD").strip()
     commit_sha, commit_range = resolve_ref(repo_dir, ref_raw)
@@ -1129,7 +1139,8 @@ def main():
     file_list_str = " & ".join(f["file"] for f in files[:3]) + (f" (+{len(files)-3} more)" if len(files) > 3 else "")
     title = args.title or os.environ.get("TUTORIAL_TITLE") or f"Commit {commit_sha} - {subject}"
     subtitle = args.subtitle or os.environ.get("TUTORIAL_SUBTITLE") or f"{repo_dir.name} | {file_list_str}"
-    digest = f"{log_s}\n\n{diff_s}\n\n{full_d[:7500]}"
+    diff_excerpt = full_d[:first_k_chars] if first_k_chars > 0 else full_d
+    digest = f"{log_s}\n\n{diff_s}\n\n{diff_excerpt}"
     print(f"Files: {len(files)}, Hunks: {sum(len(f['hunks']) for f in files)}", flush=True)
 
     ov_p = (
