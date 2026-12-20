@@ -6,6 +6,8 @@ Outputs are written to `<repo>/docs/<YYYY-MM-DD>-<slug>.html` and indexed in `<r
 
 ## Live Demo
 
+**Live Tutorials:** [SI Commit Review Tutorials](https://stevokeano.github.io/SI-Commit-review-tutorial/tutorials.html)
+
 **[Explore a Generated Tutorial: JEPA Visual Memory Inspector & Lazy Decode](https://stevokeano.github.io/SI-Commit-review-tutorial/2026-12-18-jepa-visual-memory.html)**
 
 This standalone HTML walkthrough was generated directly from a real multi-commit range (`6bb146b~1..ea06763`) in [ContextCut-PRO](https://github.com/StevoKeano/ContextCut-PRO) covering the visual memory inspector, image upload controls, and lazy VLM decode endpoints.
@@ -188,4 +190,5 @@ Files: 14, Hunks: 61
 SUCCESS! Wrote /home/steve/dev/ContextCut-PRO/docs/2026-12-18-hitl-routing-proactive-daemon.html
 ```
 
-**Live Tutorials:** [SI Commit Review Tutorials](https://stevokeano.github.io/SI-Commit-review-tutorial/tutorials.html)
+
+
