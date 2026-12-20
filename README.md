@@ -187,3 +187,5 @@ Files: 14, Hunks: 61
 [git] Committed and pushed docs/2026-12-18-hitl-routing-proactive-daemon.html, docs/tutorials.html to origin/main
 SUCCESS! Wrote /home/steve/dev/ContextCut-PRO/docs/2026-12-18-hitl-routing-proactive-daemon.html
 ```
+
+**Live Tutorials:** [SI Commit Review Tutorials](https://stevokeano.github.io/SI-Commit-review-tutorial/tutorials.html)
