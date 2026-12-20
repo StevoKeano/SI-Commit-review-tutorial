@@ -21,6 +21,7 @@ Run against any local Git repository:
 ```bash
 python3 build_pr_tutorial.py --repo /path/to/repo --ref <sha-or-range> --slug <slug>
 ```
+<img src="./docs/images/1.png" alt="Code review with quizzes" width="700" />
 
 ### Common Examples
 
@@ -56,7 +57,7 @@ python3 build_pr_tutorial.py --repo /path/to/repo --ref <sha|range|pr:num> --fir
 # Override the automatic commit/PR date prefix
 python3 build_pr_tutorial.py --repo /path/to/repo --ref <sha|range|pr:num> --date 2026-12-18
 ```
-
+<img src="./docs/images/2.png" alt="Brief with quiz" width="700" />
 ### CLI Flags
 
 | Flag | Env Var | Description |
