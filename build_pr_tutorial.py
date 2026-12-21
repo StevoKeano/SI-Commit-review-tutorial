@@ -187,7 +187,7 @@ BASELINE_HTML = r"""<!DOCTYPE html>
 <div id="app">
   <!-- right after <div id="app"> (outside #sidebar) -->
   <button id="hudShowBtn" type="button" class="pill-btn" title="Show side panel">Show &gt;&gt;&gt;</button>
-  <button id="threeToggleBtn" type="button" class="pill-btn" title="Toggle 3D view">Hide 3D</button>
+  <button id="threeToggleBtn" type="button" class="pill-btn" title="Toggle 3D view" aria-pressed="false">Show 3D</button>
   <aside id="sidebar">
     <div>
       <div class="side-head">
@@ -350,7 +350,7 @@ if (backTutorialsBtn) {
 
 // --- 3D viewport hide/show toggle ---
 const threeToggleBtn = document.getElementById('threeToggleBtn');
-let threeHidden = false;
+let threeHidden = true;
 function setThreeHidden(hidden) {
   threeHidden = hidden;
   if (threeHost) threeHost.classList.toggle('is-collapsed', hidden);
@@ -840,6 +840,7 @@ updateSrBtn();
 window.addEventListener('resize', resize);
 if (typeof ResizeObserver === 'function') new ResizeObserver(resize).observe(threeHost);
 loadModule(modules[0]);
+setThreeHidden(true);
 let last = performance.now();
 function animate(now) {
   const dt = Math.min(((now || performance.now()) - last) / 1000, 0.05); last = now || performance.now();

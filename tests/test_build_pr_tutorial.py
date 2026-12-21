@@ -273,3 +273,11 @@ def test_resolve_ref_and_numstat_on_real_repo(tmp_path):
     assert measured_raw > 0
     assert measured_compact > 0
     assert measured_compact <= measured_raw
+
+
+def test_baseline_html_defaults_three_view_to_hidden():
+    assert 'id="threeToggleBtn" type="button" class="pill-btn" title="Toggle 3D view" aria-pressed="false">Show 3D</button>' in bpt.BASELINE_HTML
+    assert "let threeHidden = true;" in bpt.BASELINE_HTML
+    assert "loadModule(modules[0]);\nsetThreeHidden(true);" in bpt.BASELINE_HTML
+    assert "let threeHidden = false;" not in bpt.BASELINE_HTML
+    assert ">Hide 3D</button>" not in bpt.BASELINE_HTML
