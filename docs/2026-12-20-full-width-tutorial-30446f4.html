@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<link rel="icon" href="data:," />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Full-Width Tutorial Layout - 30446f4</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" />
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+<style>
+  :root {
+    --bg:#0b1220; --panel:#111a2b; --card:#0e1726; --hover:#16233a; --active:#1b2c47;
+    --ink:#e6edf7; --muted:#8fa3bf; --accent:#7fd1ff; --border:#1e2a3d; --border2:#24344d;
+    --ok:#3ddc84; --warn:#fbbf24; --bad:#ff6b6b;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--ink); font-family:var(--sans); }
+  #app { display:grid; grid-template-columns:340px minmax(0, 1fr); height:100dvh; overflow:hidden; }
+  @media (max-width:920px) {
+    #app { grid-template-columns:1fr; grid-template-rows:minmax(320px, 60dvh) auto; height:auto; min-height:100dvh; overflow:auto; }
+    #stage { order:1; min-height:60dvh; }
+    #sidebar { order:2; border-right:none; border-top:1px solid var(--border); }
+  }
+  #sidebar { background:var(--panel); border-right:1px solid var(--border); padding:14px; overflow-y:auto; display:flex; flex-direction:column; gap:10px; }
+  #sidebar h1 { font-size:15.5px; margin:0 0 2px; line-height:1.3; }
+  #sidebar .sub { color:var(--muted); font-size:11px; font-family:var(--mono); }
+  .side-links { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+  .pill-btn { background:var(--card); color:var(--ink); border:1px solid var(--border2); border-radius:6px; padding:4px 8px; font-size:11.5px; cursor:pointer; text-decoration:none; }
+  .pill-btn:hover { background:var(--hover); border-color:var(--accent); }
+  .pill-btn.due { border-color:var(--warn); color:#fde68a; }
+  #moduleList { list-style:none; padding:0; margin:0; }
+  #moduleList li { padding:8px 10px; border-radius:8px; cursor:pointer; font-size:13px; border:1px solid transparent; margin-bottom:4px; color:#cbd5e1; }
+  #moduleList li:hover { background:var(--hover); }
+  #moduleList li.active { background:var(--active); border-color:var(--accent); color:#fff; font-weight:600; }
+  #controls { display:flex; flex-direction:column; gap:8px; }
+  .ctrl { display:flex; flex-direction:column; gap:3px; font-size:12px; }
+  .ctrl-top { display:flex; justify-content:space-between; color:var(--muted); }
+  .ctrl-top strong { color:var(--ink); font-family:var(--mono); font-size:11.5px; }
+  .ctrl input[type="range"] { width:100%; accent-color:var(--accent); }
+  .ctrl select { background:var(--card); color:var(--ink); border:1px solid var(--border2); border-radius:6px; padding:5px 6px; font-size:12px; }
+  .ctrl label.chk { display:flex; align-items:center; gap:7px; color:var(--ink); cursor:pointer; }
+  #hud { background:var(--card); border:1px solid var(--border2); border-radius:8px; padding:10px; }
+  #hudTitle { font-weight:600; font-size:12.5px; color:var(--accent); margin-bottom:5px; }
+  #hudEq { font-size:12.5px; margin-bottom:7px; overflow-x:auto; }
+  #hudRows { display:grid; grid-template-columns:auto 1fr; gap:3px 10px; font-size:11.5px; }
+  #hudRows .k { color:var(--muted); }
+  #hudRows .v { font-family:var(--mono); text-align:right; color:var(--ink); }
+  #sideNote { font-size:12px; line-height:1.5; color:#c9d6e8; }
+  #fileJumpWrap { display:none; flex-direction:column; gap:4px; border-top:1px solid var(--border); padding-top:8px; }
+  #fileJumpWrap .lbl { font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:0.04em; }
+  .file-jump { background:var(--card); border:1px solid var(--border); color:var(--ink); border-radius:6px; padding:6px 8px; text-align:left; font-family:var(--mono); font-size:11px; cursor:pointer; word-break:break-all; }
+  .file-jump:hover { border-color:var(--accent); background:var(--hover); }
+  #stage { position:relative; min-width:0; min-height:0; overflow:hidden; background:var(--bg); }
+  #visualWrap { position:relative; width:100%; height:100%; display:flex; flex-direction:column; }
+  #threeHost { position:relative; flex:1 1 auto; min-width:0; min-height:260px; overflow:hidden; }
+  #threeHost canvas { display:block; width:100%; height:100%; touch-action:none; }
+  #chart { position:absolute; right:12px; bottom:12px; width:320px; height:200px; background:rgba(14,23,38,0.94); border:1px solid var(--border2); border-radius:8px; pointer-events:none; }
+  #chartLabel { position:absolute; right:16px; bottom:216px; font-size:11px; color:var(--muted); background:rgba(11,18,32,0.7); padding:1px 6px; border-radius:4px; pointer-events:none; }
+  @media (max-width:600px) { #chart, #chartLabel { display:none; } }
+  #stageHint { position:absolute; left:12px; bottom:10px; font-size:11px; color:var(--muted); background:rgba(11,18,32,0.65); padding:2px 7px; border-radius:4px; pointer-events:none; }
+  #proseTray { flex:0 0 auto; max-height:46%; overflow-y:auto; background:#0d1626; border-top:1px solid var(--border2); padding:14px 24px 20px; }
+  #proseTray.collapsed { max-height:36px; overflow:hidden; padding:6px 16px; }
+  .tray-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:10px; }
+  .tray-head strong { font-size:12.5px; color:var(--accent); }
+  .prose { width:100%; max-width:none; font-size:14.5px; line-height:1.66; color:#d7e2f1; }
+  .prose p { margin:0 0 11px; }
+  .prose p:last-child { margin-bottom:0; }
+  .prose code, .sr-card code, .fq-item code { font-family:var(--mono); font-size:0.87em; background:#16233a; color:#bae6fd; padding:1px 5px; border-radius:4px; }
+  .tradeoff-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:10px; margin:12px 0; width:100%; max-width:none; }
+  .to-card { background:var(--card); border:1px solid var(--border2); border-radius:8px; padding:10px 12px; font-size:13px; line-height:1.5; }
+  .to-card h4 { margin:0 0 4px; color:var(--warn); font-size:13px; }
+  #literatePane, #finalQuizPane { display:none; width:100%; height:100%; overflow-y:auto; padding:26px 34px 80px; background:var(--bg); }
+  .lit-inner { width:100%; max-width:none; margin:0; }
+  .lit-intro { margin-bottom:24px; padding-bottom:16px; border-bottom:1px solid var(--border); }
+  .lit-intro h2 { margin:0 0 6px; font-size:22px; }
+  .file-section { margin:30px 0 42px; }
+  .file-briefing { background:var(--panel); border:1px solid var(--border2); border-left:4px solid var(--accent); border-radius:10px; padding:16px 20px; margin-bottom:18px; }
+  .file-briefing .file-path { font-family:var(--mono); font-size:13px; color:var(--accent); font-weight:700; margin-bottom:8px; word-break:break-all; }
+  .file-briefing .brief-tag { display:inline-block; font-size:10.5px; text-transform:uppercase; color:var(--muted); background:var(--card); border:1px solid var(--border); padding:2px 6px; border-radius:4px; margin-bottom:8px; }
+  .hunk-block { margin:22px 0 28px; }
+  .why-now { font-size:11.5px; font-family:var(--mono); color:var(--ok); margin:0 0 6px; }
+  .code-frame { margin:12px 0 14px; border:1px solid var(--border2); border-radius:9px; overflow:hidden; background:#080d17; }
+  .code-bar { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; padding:7px 12px; background:var(--card); border-bottom:1px solid var(--border); font-family:var(--mono); font-size:11.5px; color:var(--muted); }
+  .toggle-grp { display:flex; gap:4px; }
+  .toggle-grp button { background:var(--bg); color:var(--muted); border:1px solid var(--border2); border-radius:5px; padding:3px 8px; font-size:11px; cursor:pointer; font-family:var(--mono); }
+  .toggle-grp button.on { background:var(--active); border-color:var(--accent); color:#fff; }
+  .code-lines { overflow-x:auto; padding:6px 0; font-family:var(--mono); font-size:12.2px; line-height:1.5; }
+  .c-ln { white-space:pre; padding:0 14px; }
+  .c-ln.d-add { background:rgba(61,220,132,0.13); color:#bbf7d0; }
+  .c-ln.d-del { background:rgba(255,107,107,0.13); color:#fecaca; }
+  .c-ln.d-hdr { background:rgba(127,209,255,0.11); color:#bae6fd; font-weight:600; }
+  .c-ln.d-ctx { color:#cbd5e1; }
+  .sr-card { background:#101b2e; border:1px solid var(--border2); border-radius:9px; padding:13px 15px; margin:14px 0; width:100%; max-width:none; }
+  .sr-head { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-bottom:7px; font-size:11px; }
+  .sr-badge { font-family:var(--mono); padding:2px 7px; border-radius:999px; background:var(--card); border:1px solid var(--border2); color:var(--accent); }
+  .sr-badge.spiral { color:#fde68a; border-color:rgba(251,191,36,0.45); }
+  .sr-q { font-size:13.5px; font-weight:600; margin-bottom:8px; line-height:1.45; }
+  .sr-opts, .fq-opts { display:flex; flex-direction:column; gap:5px; }
+  .sr-opts button, .fq-opts button { background:var(--hover); color:var(--ink); border:1px solid var(--border2); border-radius:6px; padding:7px 10px; text-align:left; font-size:12.8px; cursor:pointer; }
+  .sr-opts button:hover:not(:disabled), .fq-opts button:hover:not(:disabled) { border-color:var(--accent); }
+  .sr-opts button.correct, .fq-opts button.correct { border-color:var(--ok); background:rgba(61,220,132,0.16); }
+  .sr-opts button.wrong, .fq-opts button.wrong { border-color:var(--bad); background:rgba(255,107,107,0.16); }
+  .sr-feedback { margin-top:9px; padding-top:8px; border-top:1px dashed var(--border2); font-size:12.6px; color:#cbd5e1; line-height:1.5; }
+  .ref-tag { display:inline-block; margin-top:4px; font-family:var(--mono); font-size:11px; color:var(--accent); }
+  .rate-row { display:flex; flex-wrap:wrap; gap:6px; margin-top:9px; align-items:center; }
+  .rate-row span { font-size:11.5px; color:var(--muted); margin-right:4px; }
+  .rate-btn { border-radius:5px; padding:4px 9px; font-size:11.5px; cursor:pointer; background:var(--card); color:var(--ink); border:1px solid var(--border2); }
+  .rate-btn.r-again { border-color:var(--bad); color:#fecaca; }
+  .rate-btn.r-hard { border-color:var(--warn); color:#fde68a; }
+  .rate-btn.r-good { border-color:var(--accent); color:#bae6fd; }
+  .rate-btn.r-easy { border-color:var(--ok); color:#bbf7d0; }
+  .requeue-box { margin-top:28px; padding:16px 18px; background:#161f33; border:1px dashed var(--warn); border-radius:10px; }
+  .requeue-box h3 { margin:0 0 6px; font-size:15px; color:#fde68a; }
+  .fq-inner { width:100%; max-width:none; margin:0; }
+  .fq-head { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:10px; margin-bottom:18px; border-bottom:1px solid var(--border); padding-bottom:12px; }
+  .fq-head h2 { margin:0; font-size:22px; }
+  .score-pill { font-family:var(--mono); font-size:13px; padding:4px 10px; border-radius:999px; background:var(--card); border:1px solid var(--accent); color:var(--accent); }
+  .fq-item { background:var(--panel); border:1px solid var(--border2); border-radius:10px; padding:16px 18px; margin-bottom:16px; }
+  .fq-q { font-size:14.5px; font-weight:600; margin-bottom:10px; line-height:1.5; }
+  #srModal { display:none; position:fixed; inset:0; z-index:60; background:rgba(5,9,17,0.82); backdrop-filter:blur(4px); align-items:center; justify-content:center; padding:20px; }
+  #srModal.open { display:flex; }
+  .sr-modal-box { background:var(--panel); border:1px solid var(--border2); border-radius:12px; max-width:720px; width:100%; max-height:86vh; overflow-y:auto; padding:18px 20px; }
+  #sidebar.is-collapsed { display:none !important; }
+  body.sidebar-collapsed #app { grid-template-columns:1fr !important; }
+  #threeHost.is-collapsed { display:none !important; }
+  body.three-collapsed #proseTray { flex:1 1 auto !important; max-height:none !important; height:100% !important; border-top:none !important; }
+  #threeToggleBtn {
+    position:fixed;
+    top:10px;
+    right:12px;
+    z-index:9999;
+  }
+  #hudShowBtn {
+    display:none;
+    position:fixed;
+    top:10px;
+    left:10px;
+    z-index:9999;
+  }
+  body.sidebar-collapsed #hudShowBtn { display:inline-block; }
+  .side-head { display:flex; align-items:flex-start; justify-content:space-between; gap:8px; }
+  .side-head h1 { margin:0; flex:1 1 auto; min-width:0; }
+  #hudHideBtn { flex:0 0 auto; white-space:nowrap; }
+
+.quiz-answered-saved {
+  outline: 2px solid #4ade80;
+  outline-offset: 1px;
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- right after <div id="app"> (outside #sidebar) -->
+  <button id="hudShowBtn" type="button" class="pill-btn" title="Show side panel">Show &gt;&gt;&gt;</button>
+  <button id="threeToggleBtn" type="button" class="pill-btn" title="Toggle 3D view" aria-pressed="false">Show 3D</button>
+  <aside id="sidebar">
+    <div>
+      <div class="side-head">
+      <h1>Full-Width Tutorial Layout - 30446f4</h1>
+      <button id="hudHideBtn" type="button" class="pill-btn" title="Hide side panel">Hide &lt;&lt;&lt;</button>
+    </div>
+      <div class="sub">SI-Commit-review-tutorial | build_pr_tutorial.py &amp; tests/test_build_pr_tutorial.py</div>
+    </div>
+    <div class="side-links">
+      <a class="pill-btn" id="backTutorialsBtn" href="tutorials.html">&larr; Tutorials</a>
+      <button type="button" class="pill-btn" id="srOpenBtn">Review Due: 0</button>
+      <button type="button" class="pill-btn" id="srResetBtn">Reset SR</button>
+      <!-- inside #sidebar button row -->
+    </div>
+    <ul id="moduleList"></ul>
+    <div id="controls"></div>
+    <div id="hud">
+      <div id="hudTitle"></div>
+      <div id="hudEq"></div>
+      <div id="hudRows"></div>
+    </div>
+    <div id="sideNote"></div>
+    <div id="fileJumpWrap">
+      <div class="lbl">Reading Order</div>
+      <div id="fileJumpList" style="display:flex;flex-direction:column;gap:4px;"></div>
+    </div>
+  </aside>
+  <main id="stage">
+    <div id="visualWrap">
+      <div id="threeHost">
+        <canvas id="chart" width="320" height="200"></canvas>
+        <div id="chartLabel">2D analytical plot</div>
+        <div id="stageHint">Drag: rotate | Wheel: zoom | Right-drag: pan</div>
+      </div>
+      <div id="proseTray">
+        <div class="tray-head">
+          <strong id="trayTitle">Narrative</strong>
+        </div>
+        <div id="trayBody"></div>
+      </div>
+    </div>
+    <div id="literatePane"><div class="lit-inner" id="litInner"></div></div>
+    <div id="finalQuizPane"><div class="fq-inner" id="fqInner"></div></div>
+  </main>
+</div>
+<div id="srModal" role="dialog" aria-modal="true">
+  <div class="sr-modal-box">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <strong style="font-size:15px;">Spaced Repetition Review Queue</strong>
+      <button type="button" class="pill-btn" id="srCloseBtn">Close</button>
+    </div>
+    <div id="srModalBody"></div>
+  </div>
+</div>
+<script id="tutorial-data" type="application/json">{"commitSha": "30446f4", "overview": {"backgroundProse": "This repository generates a self-contained HTML tutorial document from a Python script, `build_pr_tutorial.py`. The document shell lives in a module-level raw string constant, `bpt.BASELINE_HTML`, which carries the entire dark-theme stylesheet inline: CSS custom properties such as `--border2`, and a set of content classes — `.prose` for narrative text, `.tradeoff-grid` for the auto-fit card grid, `.lit-inner` and `.fq-inner` as inner wrappers, `.sr-card` for spaced-repetition cards, and `.code-lines` / `.c-ln` for the line-numbered code blocks. Because the whole page is one string, the corresponding test module `tests/test_build_pr_tutorial.py` exercises it by asserting on substrings of `bpt.BASELINE_HTML` rather than by rendering anything in a browser.\n\nBefore this commit, five of those rules carried an explicit horizontal cap. `.prose` was limited to `max-width:74ch`, a typographic measure tuned for a book column. `.tradeoff-grid` was capped at `920px`. `.lit-inner` was capped at `960px` and horizontally centred with `margin:0 auto`. `.sr-card` and `.fq-inner` were both capped at `780px`, with `.fq-inner` also centred via `margin:0 auto`. The net effect was that a tutorial generated on a wide display left large empty gutters on both sides of every content block, and the narrative column stayed narrow no matter how much room was available.\n\nThe commit `fix: make generated tutorial content full width` touches exactly ten lines of `build_pr_tutorial.py` — five deletions, five insertions — and adds one new test, `test_baseline_html_uses_full_width_content_and_scrolling_code`, with fourteen added lines. It is a pure presentation-layer change with no behavioural logic in the generator itself.", "intuitionProse": "The fix is mechanical and uniform: every rule that was capping the reading surface has the cap replaced by an explicit stretch. `.prose` goes from `max-width:74ch` to `width:100%; max-width:none;`. `.tradeoff-grid` goes from `max-width:920px` to `width:100%; max-width:none;`. `.sr-card` goes from `max-width:780px` to `width:100%; max-width:none;`. The two wrapper rules, `.lit-inner` and `.fq-inner`, go from `max-width:960px` / `max-width:780px` plus `margin:0 auto` to `width:100%; max-width:none; margin:0`.\n\nThe interesting detail is that the author did not simply delete the `max-width` declarations. Since `max-width` defaults to `none`, deleting them would have produced an identical rendered result. Writing `max-width:none` explicitly is redundant at the CSS level but load-bearing at the test level: the new test asserts that the literal string `\".prose { width:100%; max-width:none;\"` is present. The redundancy is the point — it turns the intent (\"this rule is deliberately uncapped\") into something a substring assertion can pin, rather than leaving it as an absence that any future edit could silently reintroduce.\n\nThe `margin:0 auto` to `margin:0` change on `.lit-inner` and `.fq-inner` is the mirror image of that reasoning. Once a block is `width:100%`, there is no free horizontal space for `auto` margins to distribute, so they compute to zero. Flattening `margin:0 auto` to `margin:0` changes nothing today; it just stops the stylesheet from advertising a centring behaviour that can no longer occur.\n\nThe test then closes the loop from both directions. Five positive assertions confirm each new declaration is present verbatim, and four negative assertions confirm the old caps are gone: `max-width:74ch`, `max-width:960px`, `max-width:780px`, and the compound `margin:12px 0; max-width:920px; }`. Two further assertions — `.code-lines { overflow-x:auto;` and `.c-ln { white-space:pre;` — pin rules that are not in any `+` line of the diff, meaning they already existed in `BASELINE_HTML`. They are asserted here because they are the other half of the same contract: once content is allowed to run to the full width of the viewport, long code lines have to scroll horizontally rather than wrap or blow out the page. The test name, `..._and_scrolling_code`, is the only thing recording that connection.", "alternatives": [{"name": "Raise the cap to a larger fixed value (e.g. `max-width:1400px`) on `.prose`", "whyNot": "This just relocates the gutter rather than removing it, and it reintroduces the identical bug on any display wider than the new cap. The commit message says \"full width\", and the test's negative assertions are written around the old values specifically so that a future re-cap is caught — an explicit `max-width:none` states that intent, a larger number does not."}, {"name": "Clear the constraint once at the page level, e.g. `body { max-width:none }`", "whyNot": "The caps in this diff are on the inner content classes, not on `body`. A child element's own `max-width` is unaffected by what its parent allows, so relaxing an ancestor would leave `.prose`, `.sr-card`, `.lit-inner`, `.fq-inner`, and `.tradeoff-grid` all still capped. The five rules have to be changed individually."}, {"name": "Introduce a `--content-max-width` custom property and set it to `none`", "whyNot": "Elegant for theming, but the test asserts five literal CSS substrings including surrounding declarations. A variable indirection would break every one of those presence assertions while producing the same layout, and it adds a layer of machinery to a change that is five one-line edits to a raw string."}, {"name": "Fix it downstream in the generated per-PR content rather than in `BASELINE_HTML`", "whyNot": "The caps live in the baseline template, so every tutorial the generator emits inherits them. Patching the generated output would mean repeating the same five overrides in every artifact, and the next regeneration would silently drop them."}, {"name": "Delete the `max-width` declarations outright and rely on the CSS default", "whyNot": "Rendered output would be identical, since `max-width` already defaults to `none`. But the new test asserts the presence of `max-width:none` in five specific rules, so the explicit declaration is what makes the intent greppable and regression-checkable. Deleting them would leave the test red for no behavioural reason."}], "edgeCases": {"substring_assertions_pin_formatting_not_layout": {"title": "The test pins CSS source formatting, not rendered layout", "short": "Every assertion is a literal substring match against `bpt.BASELINE_HTML`, including trailing `; }` and exact single-space separation.", "invariant": "The test verifies the text of the stylesheet, never the computed geometry.", "prose": "The `.tradeoff-grid` assertion is the clearest example: it demands the exact string `\".tradeoff-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:10px; margin:12px 0; width:100%; max-width:none; }\"`. Reformatting that rule — wrapping it across lines, adding a space after a semicolon, or reordering `gap` and `margin` — would produce a byte-identical page and still fail the test. Conversely, a change that alters the actual layout while preserving the exact substring would pass. Anyone debugging a red test here should read it as \"the template text moved\", not \"the page broke\"."}, "negative_assertions_pass_on_deletion": {"title": "The absence checks are satisfied by removing a rule entirely", "short": "`assert \"max-width:780px\" not in bpt.BASELINE_HTML` passes whether the cap was relaxed or the whole rule was deleted.", "invariant": "A negative substring assertion constrains the file, not a specific selector.", "prose": "The four negative assertions are much weaker than the five positive ones. `max-width:780px` appeared in two different rules (`.sr-card` and `.fq-inner`), but the assertion is a single whole-file substring check, so it says nothing about which selector carried the value — and it would also pass if both rules were removed wholesale. Note the asymmetry with `.tradeoff-grid`: its old cap is only checked in the compound form `\"margin:12px 0; max-width:920px; }\"`, so a bare `max-width:920px` reintroduced under a different selector or with different surrounding declarations would slip through entirely. The positive assertions are doing the real work; the negative ones are a coarse smoke test."}, "full_width_defeats_the_measure": {"title": "Removing `74ch` trades readability for density on wide displays", "short": "`.prose` was capped at 74 characters per line for measure; `width:100%` removes that entirely.", "invariant": "Line length is now bounded only by the viewport, not by a typographic measure.", "prose": "`74ch` was not an arbitrary pixel value — it was a measure chosen so a reader's eye can track a line and return to the next without losing the start. With `width:100%; max-width:none`, a paragraph of narrative prose on a 2560px display can run to well over 200 characters, which measurably slows reading and makes it easy to lose the line you were on. This is a deliberate trade the commit makes in favour of using the available space, and it is worth being explicit about: the fix is correct for the stated goal, but the readability cost is real and is not recoverable by any of the other rules in this diff. If prose readability regresses, the fix belongs on `.prose` specifically, not on the wrappers."}, "width_100_percent_with_padding_needs_border_box": {"title": "`width:100%` plus padding overflows unless `box-sizing:border-box` is in effect", "short": "`.sr-card` now has `width:100%` alongside `padding:13px 15px`; under the default `content-box` sizing that is 30px wider than its parent.", "invariant": "`width:100%` means 100% of the containing block's *content* width, and padding is added on top under `content-box`.", "prose": "The diff sets `width:100%` on `.sr-card`, which retains `padding:13px 15px`. If the stylesheet does not establish `box-sizing:border-box` globally, the card's border box becomes 30px wider than the space available to it, which pushes a horizontal scrollbar onto the page — a new defect introduced by a change meant to improve layout. The diff does not show a `box-sizing` rule, so this depends on whether one exists elsewhere in `BASELINE_HTML`. The test would not catch it: it asserts substrings, and a missing global `box-sizing` is invisible to a substring check. This is the highest-value thing to verify manually before shipping."}, "margin_zero_is_not_margin_zero_auto_under_a_constrained_parent": {"title": "Flattening `margin:0 auto` to `margin:0` is only a no-op while the width stays at 100%", "short": "For `.lit-inner` and `.fq-inner`, `margin:0` and `margin:0 auto` are equivalent today but diverge the moment a parent re-imposes a cap.", "invariant": "`auto` horizontal margins distribute free space; `0` does not, regardless of the element's width.", "prose": "With `width:100%` there is no free horizontal space, so `auto` computes to `0` and the two forms render identically. But the change is not symmetric under future edits: if a later commit reintroduces a `max-width` on an ancestor of `.lit-inner` or `.fq-inner`, the block will now sit flush left rather than centred, because the `auto` that would have centred it was deleted. The test would not notice, since it asserts the new `margin:0` form and never mentions centring. This is a small latent behavioural difference hiding inside what looks like a cosmetic cleanup, and it is worth knowing before someone wonders why the wrappers stopped centring."}}, "srQuizzes": [{"id": "ov-full-width-tutorial-30446f4-q1", "q": "The diff changes `.lit-inner` and `.fq-inner` from `max-width:960px; margin:0 auto;` (and `780px` for the latter) to `width:100%; max-width:none; margin:0;`. Why is replacing `margin:0 auto` with `margin:0` behaviourally inert in this change?", "options": ["Because `auto` is not a valid margin value on a block-level element outside a flex or grid context", "Because `margin:0 auto` also zeroes top and bottom margins, so `margin:0` is a strict superset of it", "Because with `width:100%` there is no free horizontal space left to distribute, so `auto` resolves to `0` anyway", "Because `margin:0 auto` was producing an unwanted horizontal scrollbar and `margin:0` removes it"], "answer": 2, "explain": "`margin:0 auto` centres a block by splitting the remaining free space in the containing block equally between the left and right margins. Once the element is `width:100%`, that free space is zero, so `auto` computes to `0` and the two declarations render identically. The change is therefore cosmetic consistency, not a behavioural fix. Option A is wrong — `auto` is valid on any block. Option B is wrong because `margin:0 auto` already sets top and bottom to `0`, so `margin:0` adds nothing there. Option D inverts the causation: the scrollbar question in this diff is about `width:100%` plus padding, not about auto margins.", "ref": "build_pr_tutorial.py — `.lit-inner { width:100%; max-width:none; margin:0; }` and `.fq-inner { width:100%; max-width:none; margin:0; }`"}, {"id": "ov-full-width-tutorial-30446f4-q2", "q": "The new test contains `assert \"max-width:780px\" not in bpt.BASELINE_HTML`. In the pre-change template, `max-width:780px` appeared in two separate rules. What does this single assertion actually guarantee?", "options": ["That both `.sr-card` and `.fq-inner` were converted to `width:100%; max-width:none;`", "That the literal substring `max-width:780px` appears nowhere in the template — which would also hold if both rules were deleted outright", "That the generated page renders at least 780px wide in a browser viewport", "That the string `max-width` never appears anywhere in the template"], "answer": 1, "explain": "This is a plain substring check over the whole raw string. It confirms only that the value `780px` no longer appears in a `max-width` declaration anywhere in the template. It does not identify which selector carried it, and it would pass equally if `.sr-card` and `.fq-inner` had been removed entirely rather than relaxed. Option A overclaims — the selector-level guarantee comes from the separate positive assertions, not this one. Option C is unverifiable, since the test never renders anything. Option D is simply false: `max-width:none` still contains the token `max-width`.", "ref": "tests/test_build_pr_tutorial.py — `test_baseline_html_uses_full_width_content_and_scrolling_code`"}]}, "edgeSrQuizzes": [{"id": "edge-full-width-tutorial-30446f4-q1", "q": "The new test is named `test_baseline_html_uses_full_width_content_and_scrolling_code` and ends with two assertions: `\".code-lines { overflow-x:auto;\"` and `\".c-ln { white-space:pre;\"`. Neither string appears on a `+` line anywhere in the diff, yet the commit reports 19 insertions and 5 deletions — exactly accounting for the 5 CSS lines and 14 test lines shown. What is the most defensible reading of those two assertions?", "options": ["They are dead assertions copied from another test and should be deleted, since nothing in this diff touches code rendering", "They must be satisfied by rules already present in `BASELINE_HTML`, pinned here because full-width content and horizontally scrolling code are two halves of one layout contract", "They indicate the test is importing a different module than `bpt`, and the assertions are checking the wrong template", "They are unreachable, because an assertion after a failing one never executes in pytest"], "answer": 1, "explain": "The insertion and deletion counts close exactly against the hunks shown, so there is no hidden change to `BASELINE_HTML` supplying those rules — they must already exist in the template. Asserting them here records the coupling: once `.prose`, `.lit-inner`, and `.fq-inner` are allowed to run to the full width of the viewport, long code lines have nowhere to go except a horizontal scroll container, which is what `overflow-x:auto` on `.code-lines` combined with `white-space:pre` on `.c-ln` provides. Pinning them in the same test means a future edit that widens content but removes the scroll rule fails loudly. Option D misunderstands pytest — assertions within a single test function do short-circuit on the first failure, but that is a property of execution order, not a reason the later ones are meaningless. Option A throws away a real regression guard.", "ref": "tests/test_build_pr_tutorial.py — `test_baseline_html_uses_full_width_content_and_scrolling_code`, final two assertions"}], "files": [{"file": "build_pr_tutorial.py", "hunks": [{"hunkHeader": "@@ -97,15 +97,15 @@ BASELINE_HTML = r\"\"\"<!DOCTYPE html>", "diff": "@@ -97,15 +97,15 @@ BASELINE_HTML = r\"\"\"<!DOCTYPE html>\n   #proseTray.collapsed { max-height:36px; overflow:hidden; padding:6px 16px; }\n   .tray-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:10px; }\n   .tray-head strong { font-size:12.5px; color:var(--accent); }\n-  .prose { max-width:74ch; font-size:14.5px; line-height:1.66; color:#d7e2f1; }\n+  .prose { width:100%; max-width:none; font-size:14.5px; line-height:1.66; color:#d7e2f1; }\n   .prose p { margin:0 0 11px; }\n   .prose p:last-child { margin-bottom:0; }\n   .prose code, .sr-card code, .fq-item code { font-family:var(--mono); font-size:0.87em; background:#16233a; color:#bae6fd; padding:1px 5px; border-radius:4px; }\n-  .tradeoff-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:10px; margin:12px 0; max-width:920px; }\n+  .tradeoff-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:10px; margin:12px 0; width:100%; max-width:none; }\n   .to-card { background:var(--card); border:1px solid var(--border2); border-radius:8px; padding:10px 12px; font-size:13px; line-height:1.5; }\n   .to-card h4 { margin:0 0 4px; color:var(--warn); font-size:13px; }\n   #literatePane, #finalQuizPane { display:none; width:100%; height:100%; overflow-y:auto; padding:26px 34px 80px; background:var(--bg); }\n-  .lit-inner { max-width:960px; margin:0 auto; }\n+  .lit-inner { width:100%; max-width:none; margin:0; }\n   .lit-intro { margin-bottom:24px; padding-bottom:16px; border-bottom:1px solid var(--border); }\n   .lit-intro h2 { margin:0 0 6px; font-size:22px; }\n   .file-section { margin:30px 0 42px; }", "clean": "  #proseTray.collapsed { max-height:36px; overflow:hidden; padding:6px 16px; }\n  .tray-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:10px; }\n  .tray-head strong { font-size:12.5px; color:var(--accent); }\n  .prose { width:100%; max-width:none; font-size:14.5px; line-height:1.66; color:#d7e2f1; }\n  .prose p { margin:0 0 11px; }\n  .prose p:last-child { margin-bottom:0; }\n  .prose code, .sr-card code, .fq-item code { font-family:var(--mono); font-size:0.87em; background:#16233a; color:#bae6fd; padding:1px 5px; border-radius:4px; }\n  .tradeoff-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:10px; margin:12px 0; width:100%; max-width:none; }\n  .to-card { background:var(--card); border:1px solid var(--border2); border-radius:8px; padding:10px 12px; font-size:13px; line-height:1.5; }\n  .to-card h4 { margin:0 0 4px; color:var(--warn); font-size:13px; }\n  #literatePane, #finalQuizPane { display:none; width:100%; height:100%; overflow-y:auto; padding:26px 34px 80px; background:var(--bg); }\n  .lit-inner { width:100%; max-width:none; margin:0; }\n  .lit-intro { margin-bottom:24px; padding-bottom:16px; border-bottom:1px solid var(--border); }\n  .lit-intro h2 { margin:0 0 6px; font-size:22px; }\n  .file-section { margin:30px 0 42px; }", "file": "build_pr_tutorial.py", "id": "hunk-1", "note": {"whyNow": "This is the largest of the three hunks because it is where the layout inconsistency is most visible: it touches the primary reading column (.prose), the tradeoff grid, and the literate pane wrapper (.lit-inner) in one contiguous block of the stylesheet.", "beforeProse": "As written, .prose constrained itself to 74ch, .tradeoff-grid was capped at 920px, and .lit-inner was capped at 960px while also being horizontally centred with margin:0 auto. Three different caps, three different right edges, and one of them sitting in a gutter of empty space on both sides.", "afterProse": "All three now declare width:100%; max-width:none. The prose paragraph flow fills the pane, the auto-fit grid keeps its minmax(220px,1fr) column behaviour but is free to expand across the full available width, and .lit-inner drops both the cap and the auto centring, becoming margin:0. The surrounding rules — .prose p spacing, .to-card styling, the pane's own padding and overflow — are untouched, so only the horizontal geometry moves."}}, {"hunkHeader": "@@ -125,7 +125,7 @@ BASELINE_HTML = r\"\"\"<!DOCTYPE html>", "diff": "@@ -125,7 +125,7 @@ BASELINE_HTML = r\"\"\"<!DOCTYPE html>\n   .c-ln.d-del { background:rgba(255,107,107,0.13); color:#fecaca; }\n   .c-ln.d-hdr { background:rgba(127,209,255,0.11); color:#bae6fd; font-weight:600; }\n   .c-ln.d-ctx { color:#cbd5e1; }\n-  .sr-card { background:#101b2e; border:1px solid var(--border2); border-radius:9px; padding:13px 15px; margin:14px 0; max-width:780px; }\n+  .sr-card { background:#101b2e; border:1px solid var(--border2); border-radius:9px; padding:13px 15px; margin:14px 0; width:100%; max-width:none; }\n   .sr-head { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-bottom:7px; font-size:11px; }\n   .sr-badge { font-family:var(--mono); padding:2px 7px; border-radius:999px; background:var(--card); border:1px solid var(--border2); color:var(--accent); }\n   .sr-badge.spiral { color:#fde68a; border-color:rgba(251,191,36,0.45); }", "clean": "  .c-ln.d-del { background:rgba(255,107,107,0.13); color:#fecaca; }\n  .c-ln.d-hdr { background:rgba(127,209,255,0.11); color:#bae6fd; font-weight:600; }\n  .c-ln.d-ctx { color:#cbd5e1; }\n  .sr-card { background:#101b2e; border:1px solid var(--border2); border-radius:9px; padding:13px 15px; margin:14px 0; width:100%; max-width:none; }\n  .sr-head { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-bottom:7px; font-size:11px; }\n  .sr-badge { font-family:var(--mono); padding:2px 7px; border-radius:999px; background:var(--card); border:1px solid var(--border2); color:var(--accent); }\n  .sr-badge.spiral { color:#fde68a; border-color:rgba(251,191,36,0.45); }", "file": "build_pr_tutorial.py", "id": "hunk-2", "note": {"whyNow": "With the main reading surfaces already made fluid in the previous hunk, the spaced-repetition card would have been the lone narrow element left in the flow; this hunk brings it in line so the card family matches the containers around it.", "beforeProse": "The .sr-card rule set a background, border, radius, padding, and vertical margin, then clamped the card to max-width:780px. In a wide pane that produced a card noticeably narrower than the prose and grid containers sitting above and below it.", "afterProse": "The clamp is replaced with width:100%; max-width:none, so each card stretches to the full width of its container. Everything else on the line — the #101b2e fill, the 9px radius, the 13px 15px padding, the 14px vertical margin — is preserved verbatim, and the neighbouring .sr-head and .sr-badge rules are not touched at all."}}, {"hunkHeader": "@@ -146,7 +146,7 @@ BASELINE_HTML = r\"\"\"<!DOCTYPE html>", "diff": "@@ -146,7 +146,7 @@ BASELINE_HTML = r\"\"\"<!DOCTYPE html>\n   .rate-btn.r-easy { border-color:var(--ok); color:#bbf7d0; }\n   .requeue-box { margin-top:28px; padding:16px 18px; background:#161f33; border:1px dashed var(--warn); border-radius:10px; }\n   .requeue-box h3 { margin:0 0 6px; font-size:15px; color:#fde68a; }\n-  .fq-inner { max-width:780px; margin:0 auto; }\n+  .fq-inner { width:100%; max-width:none; margin:0; }\n   .fq-head { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:10px; margin-bottom:18px; border-bottom:1px solid var(--border); padding-bottom:12px; }\n   .fq-head h2 { margin:0; font-size:22px; }\n   .score-pill { font-family:var(--mono); font-size:13px; padding:4px 10px; border-radius:999px; background:var(--card); border:1px solid var(--accent); color:var(--accent); }", "clean": "  .rate-btn.r-easy { border-color:var(--ok); color:#bbf7d0; }\n  .requeue-box { margin-top:28px; padding:16px 18px; background:#161f33; border:1px dashed var(--warn); border-radius:10px; }\n  .requeue-box h3 { margin:0 0 6px; font-size:15px; color:#fde68a; }\n  .fq-inner { width:100%; max-width:none; margin:0; }\n  .fq-head { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:10px; margin-bottom:18px; border-bottom:1px solid var(--border); padding-bottom:12px; }\n  .fq-head h2 { margin:0; font-size:22px; }\n  .score-pill { font-family:var(--mono); font-size:13px; padding:4px 10px; border-radius:999px; background:var(--card); border:1px solid var(--accent); color:var(--accent); }", "file": "build_pr_tutorial.py", "id": "hunk-3", "note": {"whyNow": "This is the last holdout of the old pattern and the only remaining place where the diff has to reason about centring as well as width, so it closes the change out cleanly.", "beforeProse": "The .fq-inner wrapper used the classic centring idiom: max-width:780px with margin:0 auto. That combination is what produced the floating, centred column for the final quiz pane, distinct from the edge-to-edge behaviour the rest of the stylesheet was moving toward.", "afterProse": "It becomes width:100%; max-width:none; margin:0. Because the box now fills its container, the auto margins would have resolved to zero anyway, so writing margin:0 is a statement of intent rather than a visual change — it just stops the rule from implying a centring behaviour that no longer exists. The .rate-btn and .requeue-box rules above it are unchanged."}}], "briefing": "This PR is a pure layout pass against the embedded BASELINE_HTML stylesheet in build_pr_tutorial.py. Nothing about the tutorial's content, data model, or generation logic changes; every touched line is a CSS declaration inside the raw HTML string that gets shipped with the generated artifact. The unifying theme is that five different content containers were each carrying their own private width cap, and the PR deletes those caps in favour of a single fluid rule: width:100%; max-width:none.\n\nBefore the change, the reading surfaces disagreed with one another. The prose column was capped at 74ch, the tradeoff grid at 920px, the literate pane wrapper at 960px, and both the spaced-repetition card and the final-quiz wrapper at 780px. Because the caps were different numbers applied to containers that can appear adjacent to each other, the rendered document had a ragged right edge and a set of inconsistent gutters, and the two centred wrappers (.lit-inner and .fq-inner) floated in the middle of a pane whose other children stretched edge to edge.\n\nThe fix is deliberately mechanical and repeated: each capped rule becomes width:100%; max-width:none, and where a rule also carried margin:0 auto for horizontal centring, that becomes margin:0. The centring is dropped rather than preserved because a box that fills its container has no leftover horizontal space for auto margins to distribute; writing margin:0 states the intent directly and keeps the five rules reading as one coherent family rather than four near-duplicates plus one holdout.", "srQuizzes": [{"id": "full-width-tutorial-30446f4-02_f1_b1-q1", "afterStepId": "hunk-1", "spiralFrom": "", "q": "What is the practical effect of replacing max-width:74ch with width:100%; max-width:none on the .prose rule?", "options": ["The prose column fills the full width of its pane, removing the fixed measure and the ragged right edge that the old cap produced.", "The prose text is rendered at a larger font size because the column is now wider.", "The prose column is horizontally centred inside the pane by the browser.", "The line-height is reduced so more lines fit on the screen."], "answer": 0, "explain": "Option A is correct: width:100% with max-width:none removes the 74ch measure entirely, so the paragraph flow expands to the pane's full width. The font-size (14.5px) and line-height (1.66) are untouched by this hunk, and no centring is introduced here.", "ref": "hunk-1"}, {"id": "full-width-tutorial-30446f4-02_f1_b1-q2", "afterStepId": "hunk-2", "spiralFrom": "", "q": "In the .sr-card change, which properties were deliberately left alone while the width was made fluid?", "options": ["The border-radius, padding, background, and vertical margin — only the max-width:780px clamp was replaced.", "The padding was increased to compensate for the wider card.", "The card was given a new border colour to distinguish it at full width.", "The card's margin was changed to margin:0 auto to keep it centred."], "answer": 0, "explain": "Option A is correct: the diff swaps only the max-width:780px declaration for width:100%; max-width:none, leaving background:#101b2e, the 9px radius, the 13px 15px padding, and the 14px vertical margin exactly as they were. No centring is added, since the card is now full-bleed like the other containers.", "ref": "hunk-2"}, {"id": "full-width-tutorial-30446f4-02_f1_b1-q3", "afterStepId": "hunk-3", "spiralFrom": "", "q": "Why does .fq-inner change from 'max-width:780px; margin:0 auto' to 'width:100%; max-width:none; margin:0' rather than keeping the auto margins?", "options": ["Because a box that fills its container has no leftover horizontal space, so auto margins would resolve to zero anyway and margin:0 states that intent explicitly.", "Because margin:0 auto is invalid CSS once max-width is removed.", "Because auto margins would centre the box and shrink it to 780px again.", "Because the final quiz pane needs vertical spacing that margin:0 provides."], "answer": 0, "explain": "Option A is correct: with width:100% the box consumes all available horizontal space, so auto left and right margins compute to zero. Writing margin:0 is therefore a clarity and consistency change, not a visual one. The rule does not shrink or re-centre the box, and margin:0 auto remains perfectly valid CSS in general.", "ref": "hunk-3"}]}, {"file": "tests/test_build_pr_tutorial.py", "hunks": [{"hunkHeader": "@@ -281,3 +281,17 @@ def test_baseline_html_defaults_three_view_to_hidden():", "diff": "@@ -281,3 +281,17 @@ def test_baseline_html_defaults_three_view_to_hidden():\n     assert \"loadModule(modules[0]);\\nsetThreeHidden(true);\" in bpt.BASELINE_HTML\n     assert \"let threeHidden = false;\" not in bpt.BASELINE_HTML\n     assert \">Hide 3D\u003c/button>\" not in bpt.BASELINE_HTML\n+\n+\n+def test_baseline_html_uses_full_width_content_and_scrolling_code():\n+    assert \".prose { width:100%; max-width:none;\" in bpt.BASELINE_HTML\n+    assert \".tradeoff-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:10px; margin:12px 0; width:100%; max-width:none; }\" in bpt.BASELINE_HTML\n+    assert \".lit-inner { width:100%; max-width:none; margin:0; }\" in bpt.BASELINE_HTML\n+    assert \".sr-card { background:#101b2e; border:1px solid var(--border2); border-radius:9px; padding:13px 15px; margin:14px 0; width:100%; max-width:none; }\" in bpt.BASELINE_HTML\n+    assert \".fq-inner { width:100%; max-width:none; margin:0; }\" in bpt.BASELINE_HTML\n+    assert \"max-width:74ch\" not in bpt.BASELINE_HTML\n+    assert \"max-width:960px\" not in bpt.BASELINE_HTML\n+    assert \"max-width:780px\" not in bpt.BASELINE_HTML\n+    assert \"margin:12px 0; max-width:920px; }\" not in bpt.BASELINE_HTML\n+    assert \".code-lines { overflow-x:auto;\" in bpt.BASELINE_HTML\n+    assert \".c-ln { white-space:pre;\" in bpt.BASELINE_HTML", "clean": "    assert \"loadModule(modules[0]);\\nsetThreeHidden(true);\" in bpt.BASELINE_HTML\n    assert \"let threeHidden = false;\" not in bpt.BASELINE_HTML\n    assert \">Hide 3D\u003c/button>\" not in bpt.BASELINE_HTML\n\n\ndef test_baseline_html_uses_full_width_content_and_scrolling_code():\n    assert \".prose { width:100%; max-width:none;\" in bpt.BASELINE_HTML\n    assert \".tradeoff-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:10px; margin:12px 0; width:100%; max-width:none; }\" in bpt.BASELINE_HTML\n    assert \".lit-inner { width:100%; max-width:none; margin:0; }\" in bpt.BASELINE_HTML\n    assert \".sr-card { background:#101b2e; border:1px solid var(--border2); border-radius:9px; padding:13px 15px; margin:14px 0; width:100%; max-width:none; }\" in bpt.BASELINE_HTML\n    assert \".fq-inner { width:100%; max-width:none; margin:0; }\" in bpt.BASELINE_HTML\n    assert \"max-width:74ch\" not in bpt.BASELINE_HTML\n    assert \"max-width:960px\" not in bpt.BASELINE_HTML\n    assert \"max-width:780px\" not in bpt.BASELINE_HTML\n    assert \"margin:12px 0; max-width:920px; }\" not in bpt.BASELINE_HTML\n    assert \".code-lines { overflow-x:auto;\" in bpt.BASELINE_HTML\n    assert \".c-ln { white-space:pre;\" in bpt.BASELINE_HTML", "file": "tests/test_build_pr_tutorial.py", "id": "hunk-4", "note": {"whyNow": "The file already ends with string-level assertions about `bpt.BASELINE_HTML`, so the layout change lands in the same place: a new test appended at the tail, where the module's existing convention for pinning generated-HTML content is already established. Adding it here keeps every `BASELINE_HTML` guard contiguous rather than scattering CSS assertions through the file.", "beforeProse": "Before this hunk the file terminates with `test_baseline_html_defaults_three_view_to_hidden`, whose last three lines assert that the three-view bootstrap call is present and that `let threeHidden = false;` and the `>Hide 3D\u003c/button>` markup are absent. At that point nothing in the test module constrains the width or overflow behaviour of the generated document.", "afterProse": "After the hunk, a blank-line-separated `test_baseline_html_uses_full_width_content_and_scrolling_code` follows. It asserts that `.prose`, `.tradeoff-grid`, `.lit-inner`, `.sr-card`, and `.fq-inner` all appear with `width:100%; max-width:none` (the grid, card, and inner-wrapper rules quoted in full), then asserts that `max-width:74ch`, `max-width:960px`, `max-width:780px`, and `margin:12px 0; max-width:920px; }` no longer occur anywhere in `bpt.BASELINE_HTML`. It finishes with two prefix assertions, `.code-lines { overflow-x:auto;` and `.c-ln { white-space:pre;`, requiring horizontal scrolling for code and preserved whitespace on individual lines."}}], "briefing": "This hunk closes out tests/test_build_pr_tutorial.py by adding one final test, `test_baseline_html_uses_full_width_content_and_scrolling_code`, appended after the existing `test_baseline_html_defaults_three_view_to_hidden`. Nothing earlier in the file is touched: the diff is purely additive, thirteen lines of new test body following two blank separator lines. The test's subject is the CSS embedded in `bpt.BASELINE_HTML`, not any Python behaviour, so it belongs to the same family of string-assertion tests that already guard the generated document's contents.\n\nThe assertions come in two mirrored halves. The first half pins five rules that must be present verbatim: `.prose`, `.tradeoff-grid`, `.lit-inner`, `.sr-card`, and `.fq-inner` each carrying `width:100%; max-width:none` (with the surrounding declarations for the grid, card, and inner wrappers spelled out in full). The second half asserts the absence of four narrower caps: `max-width:74ch`, `max-width:960px`, `max-width:780px`, and the composite `margin:12px 0; max-width:920px; }`. Reading the two halves together, the test is not merely asking whether full-width styling exists, but whether the older, narrower layout constraints have been fully retired from the generated HTML.\n\nThe last two assertions shift from width to overflow: `.code-lines { overflow-x:auto;` and `.c-ln { white-space:pre;`. These are prefix matches rather than whole-rule matches, which is deliberate — they only require that the code-line container scrolls horizontally and that individual lines preserve their whitespace, leaving the rest of those rules free to evolve. The net effect is a regression guard on the layout half of the baseline document: full-bleed content, no legacy width caps, and horizontally scrollable code.", "srQuizzes": [{"id": "full-width-tutorial-30446f4-02_f2_b1-q1", "afterStepId": "hunk-4", "spiralFrom": "", "q": "Why does the new test assert both the presence of `width:100%; max-width:none` and the absence of `max-width:74ch`, `max-width:960px`, and `max-width:780px`?", "options": ["Because the layout change is a replacement, so the old narrower caps must be gone or they would still constrain the content", "Because `max-width` is invalid CSS and must never appear in the generated HTML", "Because the test needs at least four assertions to reach acceptable coverage", "Because `width:100%` alone is ignored by browsers unless a `max-width` is also declared"], "answer": 0, "explain": "The presence assertions and the absence assertions describe the same migration from two directions: full-width rules were added, and the older narrower caps were removed. Asserting only the presence would leave a stale `max-width:74ch` in place undetected.", "ref": "hunk-4"}, {"id": "full-width-tutorial-30446f4-02_f2_b1-q2", "afterStepId": "hunk-4", "spiralFrom": "", "q": "What do the final two assertions, `.code-lines { overflow-x:auto;` and `.c-ln { white-space:pre;`, together guarantee about rendered code?", "options": ["That code is wrapped to fit the viewport width", "That long code lines scroll horizontally and keep their original line formatting", "That code lines are truncated with an ellipsis", "That the code block is hidden until the reader expands it"], "answer": 1, "explain": "`overflow-x:auto` on the container gives horizontal scrolling, and `white-space:pre` on individual lines stops them from being reflowed. Together they mean long lines scroll rather than wrap. Note these are prefix matches, so only these two properties are pinned.", "ref": "hunk-4"}, {"id": "full-width-tutorial-30446f4-02_f2_b1-q3", "afterStepId": "hunk-4", "spiralFrom": "", "q": "Which of these selectors is NOT asserted to carry `width:100%; max-width:none` in the new test?", "options": [".prose", ".tradeoff-grid", ".sr-card", "body"], "answer": 3, "explain": "The test names `.prose`, `.tradeoff-grid`, `.lit-inner`, `.sr-card`, and `.fq-inner`. `body` never appears in this hunk, so it is the odd one out.", "ref": "hunk-4"}]}], "finalQuiz": [{"q": "In hunk-1, the primary reading column `.prose` had its width constraint rewritten. Which pair of declarations replaced `max-width:74ch`?", "options": ["`width:100%; max-width:none;`", "`width:100%; max-width:960px;`", "`max-width:none; margin:0 auto;`", "`width:100vw; max-width:100%;`"], "answer": 0, "explain": "The diff swaps the character-based cap for a fluid one: `.prose { width:100%; max-width:none; font-size:14.5px; line-height:1.66; color:#d7e2f1; }`. The font-size, line-height and colour are untouched — only the width pair changed.", "ref": "build_pr_tutorial.py, hunk-1 (@@ -97,15 +97,15 @@), `.prose` rule"}, {"q": "Why do `.lit-inner` and `.fq-inner` change from `margin:0 auto` to `margin:0` in this diff?", "options": ["Because auto margins were causing horizontal overflow on narrow viewports", "Because with `width:100%; max-width:none` the wrapper already fills its container, so there is no leftover space for auto margins to distribute", "Because `margin:0 auto` was being overridden by a later rule in the same stylesheet", "Because the author wanted to remove all vertical margins as well"], "answer": 1, "explain": "Both wrappers were previously centred narrow columns (`max-width:960px` / `max-width:780px` with `margin:0 auto`). Once they become `width:100%; max-width:none`, they span the container, so `auto` has nothing to centre and is dropped in favour of `margin:0` — the only place the diff has to reason about centring as well as width.", "ref": "build_pr_tutorial.py, hunk-3 (`.lit-inner`, `.fq-inner`)"}, {"q": "According to the hunk commentary, which element was the 'lone narrow element left in the flow' after hunk-1, and what did hunk-2 do to it?", "options": ["`.tradeoff-grid`; it gained `grid-template-columns:repeat(auto-fit,minmax(220px,1fr))`", "`.sr-card`; it gained `width:100%; max-width:none` in place of `max-width:780px`", "`.fq-inner`; it gained `margin:0` in place of `margin:0 auto`", "`.code-lines`; it gained `overflow-x:auto`"], "answer": 1, "explain": "Hunk-2 targets `.sr-card`, the spaced-repetition card, which was capped at `max-width:780px`. The change replaces that cap with `width:100%; max-width:none` so the card family matches the surrounding containers. The grid columns on `.tradeoff-grid` and the `overflow-x` on `.code-lines` were not what hunk-2 changed.", "ref": "build_pr_tutorial.py, hunk-2 (`.sr-card`)"}, {"q": "The new test asserts several old values are absent. Which of these is asserted as absent only in a longer composite form rather than as a bare declaration?", "options": ["`max-width:74ch`", "`max-width:960px`", "`max-width:780px`", "`max-width:920px`"], "answer": 3, "explain": "The test asserts `\"margin:12px 0; max-width:920px; }\" not in bpt.BASELINE_HTML` — the full trailing fragment of the old `.tradeoff-grid` rule — whereas `max-width:74ch`, `max-width:960px` and `max-width:780px` are each asserted as bare substrings.", "ref": "tests/test_build_pr_tutorial.py, hunk-4 (`test_baseline_html_uses_full_width_content_and_scrolling_code`)"}, {"q": "Two assertions in the new test pin `.code-lines { overflow-x:auto;` and `.c-ln { white-space:pre;`. What is notable about them relative to this commit's diff?", "options": ["They are new CSS rules added by this commit alongside the width changes", "They pin behaviour that already existed in `BASELINE_HTML` and was not modified by this diff, guarding the scrolling code pane that full-width content depends on", "They are duplicated from `test_baseline_html_defaults_three_view_to_hidden`", "They assert the absence of those declarations"], "answer": 1, "explain": "The diff only touches width/centring declarations; `.code-lines` and `.c-ln` are unchanged here. The test nonetheless pins them positively (`in bpt.BASELINE_HTML`) so that a future edit to the full-width layout can't silently break horizontal scrolling of code.", "ref": "tests/test_build_pr_tutorial.py, hunk-4 (last two assertions)"}]}</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const DATA = JSON.parse(document.getElementById('tutorial-data').textContent);
+const SR_KEY = 'pr_tut_sr::SI-Commit-review-tutorial::full-width-tutorial-30446f4';
+const SR_INT = [0, 3600e3, 86400e3, 3*86400e3, 7*86400e3, 21*86400e3];
+const EASY_INT = [0, 4*3600e3, 2*86400e3, 7*86400e3, 14*86400e3, 45*86400e3];
+
+const threeHost = document.getElementById('threeHost');
+const visualWrap = document.getElementById('visualWrap');
+const literatePane = document.getElementById('literatePane');
+const litInner = document.getElementById('litInner');
+const finalQuizPane = document.getElementById('finalQuizPane');
+const fqInner = document.getElementById('fqInner');
+const chartEl = document.getElementById('chart');
+const chartLabel = document.getElementById('chartLabel');
+const chartCtx = chartEl.getContext('2d');
+const proseTray = document.getElementById('proseTray');
+const trayTitle = document.getElementById('trayTitle');
+const trayBody = document.getElementById('trayBody');
+const trayToggleBtn = document.getElementById('trayToggleBtn');
+const listEl = document.getElementById('moduleList');
+const controlsEl = document.getElementById('controls');
+const hudEl = document.getElementById('hud');
+const sideNote = document.getElementById('sideNote');
+const fileJumpWrap = document.getElementById('fileJumpWrap');
+const fileJumpList = document.getElementById('fileJumpList');
+const srOpenBtn = document.getElementById('srOpenBtn');
+const srResetBtn = document.getElementById('srResetBtn');
+const srModal = document.getElementById('srModal');
+const srModalBody = document.getElementById('srModalBody');
+const srCloseBtn = document.getElementById('srCloseBtn');
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+threeHost.insertBefore(renderer.domElement, threeHost.firstChild);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0b1220);
+const camera = new THREE.PerspectiveCamera(45, 16/9, 0.1, 200);
+camera.position.set(8.5, 6.2, 11.2);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.zoomSpeed = 0.8;
+scene.add(new THREE.AmbientLight(0xffffff, 0.62));
+const keyLight = new THREE.DirectionalLight(0xffffff, 0.92);
+keyLight.position.set(8, 12, 9);
+scene.add(keyLight);
+const fillLight = new THREE.DirectionalLight(0x7fd1ff, 0.35);
+fillLight.position.set(-9, 5, -7);
+scene.add(fillLight);
+const grid = new THREE.GridHelper(18, 18, 0x24344d, 0x131d31);
+grid.position.y = -0.02;
+scene.add(grid);
+const content = new THREE.Group();
+scene.add(content);
+
+const KATEX_OPTS = {
+  delimiters: [{ left: '$$', right: '$$', display: true }, { left: '$', right: '$', display: false }, { left: '\\(', right: '\\)', display: false }, { left: '\\[', right: '\\]', display: true }],
+  throwOnError: false, strict: false
+};
+const sidebarEl = document.getElementById('sidebar');
+const hudHideBtn = document.getElementById('hudHideBtn');
+const hudShowBtn = document.getElementById('hudShowBtn');
+
+function setSidebarHidden(hidden) {
+  sidebarEl.classList.toggle('is-collapsed', hidden);
+  document.body.classList.toggle('sidebar-collapsed', hidden);
+
+  // Re-measure the 3D viewport when the stage width changes
+  if (threeHost && threeHost.clientWidth > 0 && threeHost.clientHeight > 0) {
+    camera.aspect = threeHost.clientWidth / threeHost.clientHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(threeHost.clientWidth, threeHost.clientHeight, false);
+    renderer.render(scene, camera);
+  }
+}
+
+hudHideBtn.addEventListener('click', () => setSidebarHidden(true));
+hudShowBtn.addEventListener('click', () => setSidebarHidden(false));
+
+// --- Smart "← Tutorials" back button (?back= param first, then referrer fallback) ---
+const backTutorialsBtn = document.getElementById('backTutorialsBtn');
+if (backTutorialsBtn) {
+  try {
+    const backParam = new URLSearchParams(window.location.search).get('back');
+    if (backParam) {
+      const u = new URL(backParam);
+      if (u.protocol === 'https:' && u.hostname === 'stevokeano.github.io') {
+        backTutorialsBtn.href = u.href;
+      }
+    }
+  } catch (_) {}
+  backTutorialsBtn.addEventListener('click', (e) => {
+    if (backTutorialsBtn.getAttribute('href') !== 'tutorials.html') return;
+    try {
+      if (document.referrer && new URL(document.referrer).href !== window.location.href && window.history.length > 1) {
+        e.preventDefault();
+        window.history.back();
+      }
+    } catch (_) {}
+  });
+}
+
+// --- 3D viewport hide/show toggle ---
+const threeToggleBtn = document.getElementById('threeToggleBtn');
+let threeHidden = true;
+function setThreeHidden(hidden) {
+  threeHidden = hidden;
+  if (threeHost) threeHost.classList.toggle('is-collapsed', hidden);
+  document.body.classList.toggle('three-collapsed', hidden);
+  if (threeToggleBtn) {
+    threeToggleBtn.textContent = hidden ? 'Show 3D' : 'Hide 3D';
+    threeToggleBtn.setAttribute('aria-pressed', String(!hidden));
+  }
+  if (!hidden && threeHost && threeHost.clientWidth > 0 && threeHost.clientHeight > 0) {
+    camera.aspect = threeHost.clientWidth / threeHost.clientHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(threeHost.clientWidth, threeHost.clientHeight, false);
+    renderer.render(scene, camera);
+  }
+}
+if (threeToggleBtn) threeToggleBtn.addEventListener('click', () => setThreeHidden(!threeHidden));
+function renderMath(el) { if (el && typeof window.renderMathInElement === 'function') window.renderMathInElement(el, KATEX_OPTS); }
+function disposeGroup(group) {
+  group.traverse((obj) => {
+    if (obj.geometry && obj.geometry.dispose) obj.geometry.dispose();
+    if (obj.material) (Array.isArray(obj.material) ? obj.material : [obj.material]).forEach((m) => { if (!m) return; if (m.map && m.map.dispose) m.map.dispose(); if (m.dispose) m.dispose(); });
+  });
+  while (group.children.length) group.remove(group.children[0]);
+}
+function addArrowField(vectors, color = 0x7fd1ff) {
+  const group = new THREE.Group();
+  const rebuild = (vecs) => {
+    disposeGroup(group);
+    for (const v of vecs || []) {
+      const len = v.len != null ? v.len : Math.max(v.dir.length(), 0.001);
+      const dir = v.dir.clone();
+      if (dir.lengthSq() < 1e-6) continue;
+      dir.normalize();
+      const mat = new THREE.MeshBasicMaterial({ color: v.color != null ? v.color : color });
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, len, 8), mat);
+      shaft.position.copy(v.origin).addScaledVector(dir, len / 2);
+      shaft.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+      const head = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.28, 10), mat);
+      head.position.copy(v.origin).addScaledVector(dir, len);
+      head.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+      group.add(shaft, head);
+    }
+  };
+  rebuild(vectors);
+  group.setVectors = rebuild;
+  return group;
+}
+function makeBox(w, h, d, color, x, y, z, opacity = 1) {
+  const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.42, metalness: 0.12, transparent: opacity < 1, opacity });
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+  mesh.position.set(x, y, z);
+  return mesh;
+}
+function makeLabel(text, color = '#e6edf7', x = 0, y = 0, z = 0, scaleX = 2.6) {
+  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 96;
+  const c = cv.getContext('2d');
+  c.fillStyle = 'rgba(11,18,32,0.78)'; c.fillRect(0, 0, cv.width, cv.height);
+  c.strokeStyle = 'rgba(127,209,255,0.35)'; c.lineWidth = 3; c.strokeRect(2, 2, cv.width - 4, cv.height - 4);
+  c.fillStyle = color; c.font = '600 32px ui-monospace, SFMono-Regular, Menlo, monospace';
+  c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(text).slice(0, 26), cv.width / 2, cv.height / 2);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), transparent: true }));
+  sp.position.set(x, y, z); sp.scale.set(scaleX, scaleX * (96 / 512), 1); return sp;
+}
+function setHud(titleStr, latexEqStr, rows) {
+  document.getElementById('hudTitle').textContent = titleStr;
+  const eq = document.getElementById('hudEq'); eq.textContent = latexEqStr || ''; renderMath(eq);
+  const rowsEl = document.getElementById('hudRows'); rowsEl.innerHTML = '';
+  for (const r of rows || []) {
+    const k = document.createElement('div'); k.className = 'k'; k.textContent = r.k;
+    const v = document.createElement('div'); v.className = 'v'; v.textContent = r.v;
+    rowsEl.appendChild(k); rowsEl.appendChild(v);
+  }
+}
+function beginChart(label) {
+  chartLabel.textContent = label || '2D analytical plot';
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  chartEl.width = 320 * dpr; chartEl.height = 200 * dpr;
+  chartCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  chartCtx.fillStyle = '#0e1726'; chartCtx.fillRect(0, 0, 320, 200);
+  return chartCtx;
+}
+function appendInlineCode(parent, line) {
+  const parts = String(line).split(/(`[^`]+`)/g);
+  for (const p of parts) {
+    if (!p) continue;
+    if (p.length >= 2 && p.startsWith('`') && p.endsWith('`')) {
+      const code = document.createElement('code'); code.textContent = p.slice(1, -1); parent.appendChild(code);
+    } else parent.appendChild(document.createTextNode(p));
+  }
+}
+function renderProse(container, text) {
+  const wrap = document.createElement('div'); wrap.className = 'prose';
+  for (const blk of String(text || '').trim().split(/\n{2,}/)) {
+    const clean = blk.trim(); if (!clean) continue;
+    const p = document.createElement('p'); appendInlineCode(p, clean.replace(/\n+/g, ' ')); wrap.appendChild(p);
+  }
+  container.appendChild(wrap);
+}
+
+let srState = (() => { try { return JSON.parse(localStorage.getItem(SR_KEY) || '{}') || {}; } catch (_) { return {}; } })();
+const srCatalog = new Map();
+const requeueIds = [];
+function saveSr() { try { localStorage.setItem(SR_KEY, JSON.stringify(srState)); } catch (_) {} }
+function registerSr(c) { if (c && c.id) srCatalog.set(c.id, c); }
+function getDue() {
+  const now = Date.now(), due = [];
+  for (const [id, c] of srCatalog.entries()) { const r = srState[id]; if (r && r.dueAt != null && r.dueAt <= now) due.push(c); }
+  for (const id of requeueIds) { const c = srCatalog.get(id); if (c && !due.includes(c)) due.unshift(c); }
+  return due;
+}
+function updateSrBtn() { const d = getDue().length; srOpenBtn.textContent = `Review Due: ${d}`; srOpenBtn.classList.toggle('due', d > 0); }
+function rateSr(card, rating) {
+  const now = Date.now(), prev = srState[card.id] || { box: 0, reps: 0 };
+  let box = prev.box || 0, dueAt = now;
+  if (rating === 'again') { box = 0; dueAt = now; if (!requeueIds.includes(card.id)) requeueIds.push(card.id); }
+  else if (rating === 'hard') { box = Math.max(1, box); dueAt = now + 300e3; }
+  else if (rating === 'good') { box = Math.min(5, box + 1); dueAt = now + SR_INT[box]; const i = requeueIds.indexOf(card.id); if (i >= 0) requeueIds.splice(i, 1); }
+  else { box = Math.min(5, box + 2); dueAt = now + EASY_INT[box]; const i = requeueIds.indexOf(card.id); if (i >= 0) requeueIds.splice(i, 1); }
+  srState[card.id] = { ...prev, box, reps: (prev.reps || 0) + 1, lastRating: rating, dueAt };
+  saveSr(); updateSrBtn(); refreshRequeueBox();
+}
+function _fmtSrTs(ms) {
+  try { return new Date(ms).toLocaleString(undefined, { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); }
+  catch (_) { return String(ms); }
+}
+function saveSrAnswer(card, idx) {
+  const prev = srState[card.id] || { box: 0, reps: 0 };
+  srState[card.id] = { ...prev, lastAnswer: idx, answeredAt: Date.now() };
+  saveSr();
+}
+function buildSrCardEl(card, badge) {
+  registerSr(card);
+  const el = document.createElement('div'); el.className = 'sr-card';
+  const _savedSr = srState[card.id] || {};
+  if (_savedSr.answeredAt) { el.title = `Answered: ${_fmtSrTs(_savedSr.answeredAt)}`; }
+  el.addEventListener('click', (ev) => {
+    const btns = Array.from(el.querySelectorAll('button')).filter((b) => !/^(Again|Hard|Good|Easy)$/i.test((b.textContent || '').trim()));
+    const idx = btns.indexOf(ev.target.closest('button'));
+    if (idx < 0 || idx >= (card.options || []).length) return;
+    saveSrAnswer(card, idx);
+    const tsLabel = `Answered: ${_fmtSrTs(srState[card.id].answeredAt)}`;
+    el.title = tsLabel;
+    btns.forEach((b, bi) => {
+      b.classList.toggle('quiz-answered-saved', bi === idx);
+      if (bi === idx) b.title = tsLabel; else b.removeAttribute('title');
+    });
+  }, true);
+  setTimeout(() => {
+    const s = srState[card.id];
+    if (!s || s.lastAnswer == null) return;
+    const btns = Array.from(el.querySelectorAll('button')).filter((b) => !/^(Again|Hard|Good|Easy)$/i.test((b.textContent || '').trim()));
+    const b = btns[s.lastAnswer];
+    if (b) {
+      b.classList.add('quiz-answered-saved');
+      if (s.answeredAt) b.title = `Answered: ${_fmtSrTs(s.answeredAt)}`;
+    }
+  }, 0);
+  const head = document.createElement('div'); head.className = 'sr-head';
+  const b1 = document.createElement('span'); b1.className = 'sr-badge'; b1.textContent = badge || 'Recall Check'; head.appendChild(b1);
+  if (card.spiralFrom) { const b2 = document.createElement('span'); b2.className = 'sr-badge spiral'; b2.textContent = `Spiral | ${card.spiralFrom}`; head.appendChild(b2); }
+  el.appendChild(head);
+  const q = document.createElement('div'); q.className = 'sr-q'; appendInlineCode(q, card.q || ''); el.appendChild(q);
+  const opts = document.createElement('div'); opts.className = 'sr-opts';
+  const fb = document.createElement('div'); fb.className = 'sr-feedback'; fb.style.display = 'none';
+  const ans = Number(card.answer ?? card.ans ?? 0), btns = [];
+  (card.options || []).forEach((optText, i) => {
+    const btn = document.createElement('button'); btn.type = 'button'; appendInlineCode(btn, optText);
+    btn.addEventListener('click', () => {
+      btns.forEach((b) => { b.disabled = true; });
+      if (i === ans) btn.classList.add('correct'); else { btn.classList.add('wrong'); if (btns[ans]) btns[ans].classList.add('correct'); }
+      fb.style.display = 'block'; fb.innerHTML = ''; appendInlineCode(fb, card.explain || '');
+      if (card.ref) { const r = document.createElement('div'); r.className = 'ref-tag'; r.textContent = `Ref: ${card.ref}`; fb.appendChild(r); }
+      const rrow = document.createElement('div'); rrow.className = 'rate-row';
+      const lbl = document.createElement('span'); lbl.textContent = 'Confidence:'; rrow.appendChild(lbl);
+      const stSpan = document.createElement('span'); stSpan.style.marginLeft = '6px';
+      [['again','Again','r-again'],['hard','Hard','r-hard'],['good','Good','r-good'],['easy','Easy','r-easy']].forEach(([k,t,c]) => {
+        const rb = document.createElement('button'); rb.type = 'button'; rb.className = `rate-btn ${c}`; rb.textContent = t;
+        rb.addEventListener('click', () => { rateSr(card, k); stSpan.textContent = k === 'again' ? 'Queued before Final Quiz.' : `Saved (${t}).`; });
+        rrow.appendChild(rb);
+      });
+      rrow.appendChild(stSpan); fb.appendChild(rrow);
+    });
+    btns.push(btn); opts.appendChild(btn);
+  });
+  el.appendChild(opts); el.appendChild(fb); return el;
+}
+
+(DATA.overview.srQuizzes || []).forEach(registerSr);
+(DATA.edgeSrQuizzes || []).forEach(registerSr);
+(DATA.files || []).forEach((f) => (f.srQuizzes || []).forEach(registerSr));
+
+function buildCodeFrame(hunk) {
+  const frame = document.createElement('div'); frame.className = 'code-frame';
+  const bar = document.createElement('div'); bar.className = 'code-bar';
+  const meta = document.createElement('span'); meta.textContent = `${hunk.file}  ${hunk.hunkHeader || ''}`;
+  const tgrp = document.createElement('div'); tgrp.className = 'toggle-grp';
+  const bDiff = document.createElement('button'); bDiff.type = 'button'; bDiff.textContent = 'Diff'; bDiff.className = 'on';
+  const bClean = document.createElement('button'); bClean.type = 'button'; bClean.textContent = 'Clean Final';
+  tgrp.appendChild(bDiff); tgrp.appendChild(bClean); bar.appendChild(meta); bar.appendChild(tgrp);
+  const body = document.createElement('div'); body.className = 'code-lines';
+  const renderLines = (mode) => {
+    body.innerHTML = ''; bDiff.classList.toggle('on', mode === 'diff'); bClean.classList.toggle('on', mode === 'clean');
+    for (const ln of (mode === 'diff' ? (hunk.diff || '') : (hunk.clean || '')).split('\n')) {
+      const div = document.createElement('div'); div.className = 'c-ln';
+      if (mode === 'diff') {
+        if (ln.startsWith('@@') || ln.startsWith('diff ') || ln.startsWith('+++') || ln.startsWith('---')) div.classList.add('d-hdr');
+        else if (ln.startsWith('+')) div.classList.add('d-add');
+        else if (ln.startsWith('-')) div.classList.add('d-del');
+        else div.classList.add('d-ctx');
+      } else div.classList.add('d-ctx');
+      div.textContent = ln; body.appendChild(div);
+    }
+  };
+  bDiff.addEventListener('click', () => renderLines('diff'));
+  bClean.addEventListener('click', () => renderLines('clean'));
+  renderLines('diff'); frame.appendChild(bar); frame.appendChild(body); return frame;
+}
+
+let requeueMount = null;
+function refreshRequeueBox() {
+  if (!requeueMount) return;
+  requeueMount.innerHTML = '';
+  if (!requeueIds.length) { requeueMount.style.display = 'none'; return; }
+  requeueMount.style.display = 'block';
+  const h = document.createElement('h3'); h.textContent = `Re-Queue Checkpoints (${requeueIds.length} marked Again)`;
+  requeueMount.appendChild(h);
+  requeueIds.slice().forEach((id) => { const c = srCatalog.get(id); if (c) requeueMount.appendChild(buildSrCardEl(c, 'Re-Queue Recall')); });
+}
+
+let litBuilt = false;
+function buildLiteratePane() {
+  if (litBuilt) { refreshRequeueBox(); return; }
+  litBuilt = true; litInner.innerHTML = ''; fileJumpList.innerHTML = '';
+  const intro = document.createElement('div'); intro.className = 'lit-intro';
+  const h2 = document.createElement('h2'); h2.textContent = 'Show Me the Code - Literate Code Diffs'; intro.appendChild(h2);
+  renderProse(intro, 'Files and hunks are sequenced with implementation files first and tests last.');
+  litInner.appendChild(intro);
+  const files = DATA.files || [];
+  files.forEach((fObj, fi) => {
+    const secId = `file-sec-${fi}`, sec = document.createElement('section'); sec.className = 'file-section'; sec.id = secId;
+    const jb = document.createElement('button'); jb.type = 'button'; jb.className = 'file-jump';
+    jb.textContent = `${fi + 1}. ${fObj.file} (${(fObj.hunks || []).length} hunks)`;
+    jb.addEventListener('click', () => { const t = document.getElementById(secId); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+    fileJumpList.appendChild(jb);
+    const brief = document.createElement('div'); brief.className = 'file-briefing';
+    const btag = document.createElement('div'); btag.className = 'brief-tag'; btag.textContent = `Pre-File Briefing | File ${fi + 1} of ${files.length}`;
+    const fp = document.createElement('div'); fp.className = 'file-path'; fp.textContent = fObj.file;
+    brief.appendChild(btag); brief.appendChild(fp); renderProse(brief, fObj.briefing || ''); sec.appendChild(brief);
+    const srByStep = new Map(), unplaced = [];
+    for (const q of fObj.srQuizzes || []) {
+      if (q.afterStepId) { if (!srByStep.has(q.afterStepId)) srByStep.set(q.afterStepId, []); srByStep.get(q.afterStepId).push(q); }
+      else unplaced.push(q);
+    }
+    for (const h of fObj.hunks || []) {
+      const hb = document.createElement('div'); hb.className = 'hunk-block'; const note = h.note || {};
+      if (note.whyNow) { const wn = document.createElement('div'); wn.className = 'why-now'; wn.textContent = `Why now: ${note.whyNow}`; hb.appendChild(wn); }
+      if (note.beforeProse) renderProse(hb, note.beforeProse);
+      hb.appendChild(buildCodeFrame(h));
+      if (note.afterProse) renderProse(hb, note.afterProse);
+      (srByStep.get(h.id) || []).forEach((sq) => hb.appendChild(buildSrCardEl(sq, 'Spaced Recall')));
+      sec.appendChild(hb);
+    }
+    unplaced.forEach((sq) => sec.appendChild(buildSrCardEl(sq, 'File Boundary Recall')));
+    litInner.appendChild(sec);
+  });
+  requeueMount = document.createElement('div'); requeueMount.className = 'requeue-box'; requeueMount.style.display = 'none';
+  litInner.appendChild(requeueMount); refreshRequeueBox();
+}
+
+let fqBuilt = false;
+function buildFinalQuizPane() {
+  if (fqBuilt) return;
+  fqBuilt = true; fqInner.innerHTML = '';
+  const items = DATA.finalQuiz || []; let score = 0; const done = new Set();
+  const head = document.createElement('div'); head.className = 'fq-head';
+  const h2 = document.createElement('h2'); h2.textContent = 'Final Quiz - 5 Questions (Medium Difficulty)';
+  const sc = document.createElement('span'); sc.className = 'score-pill'; sc.textContent = `Score: 0 / ${items.length}`;
+  head.appendChild(h2); head.appendChild(sc); fqInner.appendChild(head);
+  items.forEach((item, qi) => {
+    const srCard = { id: `final-q-${qi + 1}`, q: item.q, options: item.options, answer: item.answer, explain: item.explain, ref: item.ref };
+    registerSr(srCard);
+    const box = document.createElement('div'); box.className = 'fq-item';
+    const q = document.createElement('div'); q.className = 'fq-q'; appendInlineCode(q, `${qi + 1}. ${item.q}`); box.appendChild(q);
+    const opts = document.createElement('div'); opts.className = 'fq-opts';
+    const fb = document.createElement('div'); fb.className = 'sr-feedback'; fb.style.display = 'none';
+    const ans = Number(item.answer ?? item.ans ?? 0), btns = [];
+    (item.options || []).forEach((oTxt, oi) => {
+      const b = document.createElement('button'); b.type = 'button'; appendInlineCode(b, oTxt);
+      b.addEventListener('click', () => {
+        if (done.has(qi)) return; done.add(qi); btns.forEach((x) => { x.disabled = true; });
+        const ok = oi === ans;
+        if (ok) { b.classList.add('correct'); score++; } else { b.classList.add('wrong'); if (btns[ans]) btns[ans].classList.add('correct'); rateSr(srCard, 'again'); }
+        sc.textContent = `Score: ${score} / ${items.length}`; fb.style.display = 'block'; fb.innerHTML = '';
+        appendInlineCode(fb, (ok ? '' : 'Added to SR Review queue. ') + (item.explain || ''));
+        if (item.ref) { const r = document.createElement('div'); r.className = 'ref-tag'; r.textContent = `Ref: ${item.ref}`; fb.appendChild(r); }
+      });
+      btns.push(b); opts.appendChild(b);
+    });
+    box.appendChild(opts); box.appendChild(fb); fqInner.appendChild(box);
+  });
+}
+
+const edgeMap = DATA.overview.edgeCases || {};
+const edgeKeys = Object.keys(edgeMap);
+const commitLabel = DATA.commitSha || '30446f4';
+
+const modules = [
+  {
+    id: 'background', title: '1. System Background', kind: 'visual', trayDefaultOpen: true, trayLabel: `System Background (Before ${commitLabel})`,
+    controls: [
+      { id: 'waveCount', label: 'Pipeline stages', type: 'range', min: 2, max: 6, step: 1, value: Math.min(Math.max((DATA.files || []).length + 2, 3), 6) },
+      { id: 'failWave', label: 'Fail at stage (0 = none)', type: 'range', min: 0, max: 6, step: 1, value: 3 }
+    ],
+    build() { camera.position.set(7.5, 5.5, 9.5); controls.target.set(0, 0.8, 0); this.refs = { group: new THREE.Group(), arrow: addArrowField([], 0xff6b6b) }; content.add(this.refs.group, this.refs.arrow); },
+    update() {
+      const n = this.state.waveCount, failAt = Math.min(this.state.failWave, n); disposeGroup(this.refs.group);
+      this.refs.group.add(makeBox(n * 2.1 + 1, 0.25, 2.2, 0x1b2c47, 0, 0.12, 0));
+      this.refs.group.add(makeLabel('change scope (before)', '#8fa3bf', 0, 0.3, 1.85, 4.0));
+      for (let i = 1; i <= n; i++) {
+        const x = (i - (n + 1) / 2) * 2.0, failed = failAt > 0 && i === failAt, skipped = failAt > 0 && i > failAt;
+        this.refs.group.add(makeBox(1.25, failed ? 1.45 : 1.0, 1.25, failed ? 0xff6b6b : (skipped ? 0x334155 : 0x7fd1ff), x, failed ? 0.98 : 0.75, 0, skipped ? 0.55 : 1));
+        this.refs.group.add(makeLabel(`step-${i}`, failed ? '#fecaca' : '#e6edf7', x, failed ? 2.0 : 1.55, 0, 1.6));
+      }
+      if (failAt > 1) {
+        const fx = (failAt - (n + 1) / 2) * 2.0, sx = (1 - (n + 1) / 2) * 2.0;
+        this.refs.arrow.setVectors([{ origin: new THREE.Vector3(fx, 2.15, 0), dir: new THREE.Vector3(sx - fx, 0, 0), len: Math.abs(fx - sx), color: 0xff6b6b }]);
+      } else this.refs.arrow.setVectors([]);
+      const lost = failAt > 0 ? (failAt - 1) : 0, tot = n + lost;
+      const ctx = beginChart('Rework cost on failure');
+      ctx.strokeStyle = '#24344d'; ctx.strokeRect(26, 22, 272, 140);
+      for (let i = 1; i <= n; i++) {
+        const bw = 240 / n - 8, bx = 36 + (i - 1) * (240 / n);
+        ctx.fillStyle = (failAt > 0 && i < failAt) ? '#f59e0b' : (failAt === i ? '#ff6b6b' : '#7fd1ff');
+        ctx.fillRect(bx, 84, bw, 68);
+        if (failAt > 0 && i < failAt) { ctx.fillStyle = 'rgba(255,107,107,0.45)'; ctx.fillRect(bx, 40, bw, 44); }
+        ctx.fillStyle = '#8fa3bf'; ctx.font = '10px monospace'; ctx.fillText(`S${i}`, bx + 4, 178);
+      }
+      ctx.fillStyle = '#e6edf7'; ctx.font = '11px monospace';
+      ctx.fillText(failAt > 0 ? `S${failAt} fails -> re-run S1..S${Math.max(failAt - 1, 1)}` : 'No failure (clean run)', 26, 16);
+      setHud(`Before ${commitLabel}`, '$T_{\\text{old}} = \\sum t_i + T_{\\text{redo}}$', [{ k: 'stages', v: String(n) }, { k: 're-run lost', v: `${lost.toFixed(1)}u` }, { k: 'total time', v: `${tot.toFixed(1)}u` }, { k: 'files', v: String((DATA.files || []).length) }]);
+      trayBody.innerHTML = ''; renderProse(trayBody, DATA.overview.backgroundProse || '');
+      if (DATA.overview.srQuizzes && DATA.overview.srQuizzes[0]) trayBody.appendChild(buildSrCardEl(DATA.overview.srQuizzes[0], 'Background Recall'));
+    }
+  },
+  {
+    id: 'intuition', title: '2. Intuition & Trade-Offs', kind: 'visual', trayDefaultOpen: true, trayLabel: 'Intuition & Architectural Trade-Offs',
+    controls: [
+      { id: 'focusIdx', label: 'Focus file index (0 = all)', type: 'range', min: 0, max: Math.max((DATA.files || []).length, 1), step: 1, value: 0 },
+      { id: 'costMult', label: 'Complexity multiplier', type: 'range', min: 2, max: 6, step: 1, value: 4 }
+    ],
+    build() { camera.position.set(7.8, 5.8, 9.6); controls.target.set(0, 1.2, 0); this.refs = { group: new THREE.Group() }; content.add(this.refs.group); },
+    update() {
+      const st = this.state, files = DATA.files || []; disposeGroup(this.refs.group);
+      const colors = [0x7fd1ff, 0x3ddc84, 0xfbbf24, 0xa78bfa, 0xfb7185, 0x2dd4bf];
+      const shown = files.slice(0, 6);
+      const span = Math.max((shown.length - 1) * 2.4, 2.4);
+      shown.forEach((fObj, idx) => {
+        const x = shown.length === 1 ? 0 : (idx * 2.4 - span / 2);
+        const h = Math.min(1.4 + (fObj.hunks || []).length * 0.25, 3.6);
+        const on = st.focusIdx === 0 || st.focusIdx === idx + 1;
+        this.refs.group.add(makeBox(1.6, h, 1.6, colors[idx % colors.length], x, h / 2, 0, on ? 0.95 : 0.25));
+        const shortName = String(fObj.file || '').split('/').pop();
+        this.refs.group.add(makeLabel(shortName, on ? '#ffffff' : '#64748b', x, h + 0.55, 0, 2.3));
+      });
+      this.refs.group.add(makeBox(Math.max(span + 3.2, 5.2), 0.24, 3.0, 0x16233a, 0, -0.1, 0));
+      const totalHunks = files.reduce((a, f) => a + (f.hunks || []).length, 0);
+      const m = st.costMult, beforeC = totalHunks * m, afterC = totalHunks * (m * 0.45), maxC = Math.max(beforeC, afterC, 1);
+      const ctx = beginChart('Change footprint'); ctx.fillStyle = '#e6edf7'; ctx.font = '11px monospace'; ctx.fillText(`Hunks across ${files.length} file(s)`, 20, 18);
+      ctx.fillStyle = '#ff6b6b'; const bw = (beforeC / maxC) * 195; ctx.fillRect(102, 52, bw, 32);
+      ctx.fillStyle = '#cbd5e1'; ctx.fillText('Unstructured', 12, 72); ctx.fillText(`${beforeC.toFixed(0)}`, 108 + Math.min(bw, 165), 72);
+      ctx.fillStyle = '#3ddc84'; const aw = (afterC / maxC) * 195; ctx.fillRect(102, 112, aw, 32);
+      ctx.fillStyle = '#cbd5e1'; ctx.fillText('Refactored', 12, 132); ctx.fillText(`${afterC.toFixed(0)}`, 108 + aw, 132);
+      // HUD removed: Architecture Overview (H = sum h_i)
+      trayBody.innerHTML = ''; renderProse(trayBody, DATA.overview.intuitionProse || '');
+      if ((DATA.overview.alternatives || []).length) {
+        const g = document.createElement('div'); g.className = 'tradeoff-grid';
+        for (const alt of DATA.overview.alternatives) {
+          const c = document.createElement('div'); c.className = 'to-card';
+          const h = document.createElement('h4'); h.textContent = `Rejected: ${alt.name}`; c.appendChild(h);
+          const p = document.createElement('div'); appendInlineCode(p, alt.whyNot || ''); c.appendChild(p); g.appendChild(c);
+        }
+        trayBody.appendChild(g);
+      }
+      if (DATA.overview.srQuizzes && DATA.overview.srQuizzes[1]) trayBody.appendChild(buildSrCardEl(DATA.overview.srQuizzes[1], 'Intuition Recall'));
+    }
+  },
+  { id: 'walkthrough', title: '3. Show Me the Code', kind: 'literate' },
+  {
+    id: 'edge_cases', title: '4. Edge Cases & Recovery', kind: 'visual', trayDefaultOpen: true, trayLabel: 'Failure Scenario & Recovery Path',
+    controls: edgeKeys.length ? [{ id: 'scenario', label: 'Scenario', type: 'select', value: edgeKeys[0], options: edgeKeys.map((k) => ({ value: k, label: (edgeMap[k] && edgeMap[k].title) || k })) }] : [],
+    build() { camera.position.set(7.5, 5.2, 10.0); controls.target.set(0, 1.0, 0); this.refs = { group: new THREE.Group(), arrows: addArrowField([], 0xfbbf24) }; content.add(this.refs.group, this.refs.arrows); },
+    update() {
+      const id = this.state.scenario || edgeKeys[0] || 'default'; disposeGroup(this.refs.group);
+      const entry = edgeMap[id] || { title: id, invariant: '', prose: '' };
+      const keys = edgeKeys.length ? edgeKeys : [id], arrows = [];
+      this.refs.group.add(makeBox(1.5, 0.9, 1.5, 0x7fd1ff, -3.5, 0.9, 0)); this.refs.group.add(makeLabel('trigger', '#7fd1ff', -3.5, 1.8, 0, 1.8));
+      const mid = (keys.length - 1) / 2;
+      keys.forEach((k, idx) => {
+        const z = (idx - mid) * 1.8, on = k === id;
+        this.refs.group.add(makeBox(1.4, 0.75, 1.1, on ? 0xfbbf24 : 0x1e2a3d, 0.2, 0.75, z, on ? 0.98 : 0.45));
+        this.refs.group.add(makeBox(1.4, 0.75, 1.1, on ? 0x3ddc84 : 0x16233a, 3.6, 0.75, z, on ? 0.98 : 0.4));
+        if (on) {
+          this.refs.group.add(makeLabel(entry.short || k, '#fde68a', 0.2, 1.55, z, 2.5));
+          this.refs.group.add(makeLabel('safe exit', '#3ddc84', 3.6, 1.55, z, 2.0));
+          arrows.push({ origin: new THREE.Vector3(-2.6, 0.85, 0), dir: new THREE.Vector3(2.1, 0, z), len: Math.hypot(2.1, z), color: 0xfbbf24 });
+          arrows.push({ origin: new THREE.Vector3(1.0, 0.75, z), dir: new THREE.Vector3(1, 0, 0), len: 1.8, color: 0x3ddc84 });
+        }
+      });
+      this.refs.arrows.setVectors(arrows);
+      const ctx = beginChart('Recovery state flow');
+      [['Trigger','#7fd1ff',14],['Guard','#fbbf24',114],['Recovered','#3ddc84',214]].forEach(([t,c,bx]) => { ctx.strokeStyle = c; ctx.lineWidth = 2; ctx.strokeRect(bx, 72, 92, 46); ctx.fillStyle = c; ctx.font = 'bold 11px monospace'; ctx.fillText(t, bx + 14, 99); });
+      ctx.fillStyle = '#cbd5e1'; ctx.font = '10.5px monospace'; ctx.fillText(String(entry.title || id).slice(0, 36), 14, 28); ctx.fillText(String(entry.invariant || '').slice(0, 38), 14, 152);
+      setHud(entry.title || id, '', [{ k: 'scenario', v: id }, { k: 'invariant', v: entry.invariant || 'handled' }]);
+      trayBody.innerHTML = ''; renderProse(trayBody, entry.prose || '');
+      if (DATA.edgeSrQuizzes && DATA.edgeSrQuizzes[0]) trayBody.appendChild(buildSrCardEl(DATA.edgeSrQuizzes[0], 'Edge-Case Spiral Recall'));
+    }
+  },
+  { id: 'final_quiz', title: '5. Final Quiz (5 Medium)', kind: 'quiz' }
+];
+
+let activeMod = null;
+function buildControls(mod) {
+  controlsEl.innerHTML = ''; const list = mod.controls || []; controlsEl.style.display = list.length ? 'flex' : 'none';
+  for (const c of list) {
+    const wrap = document.createElement('div'); wrap.className = 'ctrl';
+    if (c.type === 'range') {
+      const top = document.createElement('div'); top.className = 'ctrl-top';
+      const lbl = document.createElement('span'); lbl.textContent = c.label;
+      const val = document.createElement('strong'); val.textContent = String(mod.state[c.id]);
+      top.appendChild(lbl); top.appendChild(val);
+      const inp = document.createElement('input'); inp.type = 'range'; inp.min = c.min; inp.max = c.max; inp.step = c.step; inp.value = mod.state[c.id];
+      inp.addEventListener('input', () => { mod.state[c.id] = parseFloat(inp.value); val.textContent = String(mod.state[c.id]); mod.update(); });
+      wrap.appendChild(top); wrap.appendChild(inp);
+    } else if (c.type === 'select') {
+      const top = document.createElement('div'); top.className = 'ctrl-top'; const lbl = document.createElement('span'); lbl.textContent = c.label; top.appendChild(lbl);
+      const sel = document.createElement('select');
+      for (const o of c.options) { const opt = document.createElement('option'); opt.value = o.value; opt.textContent = o.label; sel.appendChild(opt); }
+      sel.value = mod.state[c.id]; sel.addEventListener('change', () => { mod.state[c.id] = sel.value; mod.update(); });
+      wrap.appendChild(top); wrap.appendChild(sel);
+    } else if (c.type === 'check') {
+      const lbl = document.createElement('label'); lbl.className = 'chk';
+      const inp = document.createElement('input'); inp.type = 'checkbox'; inp.checked = !!mod.state[c.id];
+      inp.addEventListener('change', () => { mod.state[c.id] = inp.checked; mod.update(); });
+      const txt = document.createElement('span'); txt.textContent = c.label;
+      lbl.appendChild(inp); lbl.appendChild(txt); wrap.appendChild(lbl);
+    }
+    controlsEl.appendChild(wrap);
+  }
+}
+function resize() { const w = Math.max(threeHost.clientWidth, 1), h = Math.max(threeHost.clientHeight, 1); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+function setTrayOpen(open) { proseTray.classList.toggle('collapsed', !open); if (trayToggleBtn) trayToggleBtn.textContent = open ? 'Collapse' : 'Expand'; setTimeout(resize, 20); }
+if (trayToggleBtn) trayToggleBtn.addEventListener('click', () => setTrayOpen(proseTray.classList.contains('collapsed')));
+
+function loadModule(mod) {
+  activeMod = mod;
+  listEl.querySelectorAll('li').forEach((li) => li.classList.toggle('active', li.dataset.id === mod.id));
+  if (mod.kind === 'literate') {
+    visualWrap.style.display = 'none'; finalQuizPane.style.display = 'none'; literatePane.style.display = 'block';
+    hudEl.style.display = 'none'; controlsEl.style.display = 'none'; fileJumpWrap.style.display = 'flex';
+    sideNote.textContent = 'Reading order: implementation files first, tests last.';
+    buildLiteratePane(); return;
+  }
+  if (mod.kind === 'quiz') {
+    visualWrap.style.display = 'none'; literatePane.style.display = 'none'; finalQuizPane.style.display = 'block';
+    hudEl.style.display = 'none'; controlsEl.style.display = 'none'; fileJumpWrap.style.display = 'none';
+    sideNote.textContent = `5 medium-difficulty synthesis questions grounded in ${commitLabel}.`;
+    buildFinalQuizPane(); return;
+  }
+  literatePane.style.display = 'none'; finalQuizPane.style.display = 'none'; visualWrap.style.display = 'flex';
+  hudEl.style.display = 'block'; fileJumpWrap.style.display = 'none'; sideNote.textContent = '';
+  trayTitle.textContent = mod.trayLabel || mod.title; setTrayOpen(Boolean(mod.trayDefaultOpen));
+  disposeGroup(content); mod.state = mod.state || {};
+  for (const c of mod.controls || []) { if (!(c.id in mod.state)) mod.state[c.id] = c.value; }
+  resize(); mod.build(); buildControls(mod); mod.update();
+}
+for (const mod of modules) { const li = document.createElement('li'); li.textContent = mod.title; li.dataset.id = mod.id; li.addEventListener('click', () => loadModule(mod)); listEl.appendChild(li); }
+srOpenBtn.addEventListener('click', () => {
+  srModalBody.innerHTML = ''; const due = getDue();
+  if (!due.length) { const p = document.createElement('div'); p.className = 'prose'; p.textContent = 'No cards due right now.'; srModalBody.appendChild(p); }
+  else due.forEach((c) => srModalBody.appendChild(buildSrCardEl(c, 'Due Review')));
+  srModal.classList.add('open');
+});
+srCloseBtn.addEventListener('click', () => srModal.classList.remove('open'));
+srModal.addEventListener('click', (e) => { if (e.target === srModal) srModal.classList.remove('open'); });
+srResetBtn.addEventListener('click', () => { srState = {}; requeueIds.length = 0; saveSr(); updateSrBtn(); refreshRequeueBox(); });
+updateSrBtn();
+window.addEventListener('resize', resize);
+if (typeof ResizeObserver === 'function') new ResizeObserver(resize).observe(threeHost);
+loadModule(modules[0]);
+setThreeHidden(true);
+let last = performance.now();
+function animate(now) {
+  const dt = Math.min(((now || performance.now()) - last) / 1000, 0.05); last = now || performance.now();
+  if (visualWrap.style.display !== 'none') { if (activeMod && activeMod.tick) activeMod.tick(dt); controls.update(); renderer.render(scene, camera); }
+  requestAnimationFrame(animate);
+}
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>
