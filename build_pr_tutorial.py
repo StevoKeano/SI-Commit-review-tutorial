@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 import argparse
 import datetime
+import fnmatch
 import html as html_lib
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import tempfile
@@ -898,6 +900,192 @@ def _split_large_hunk(lines, max_lines=110):
         parts.append(cur)
     return parts
 
+
+def compact_diff_for_digest(diff_text):
+    out = []
+    cur_file = ""
+    for ln in diff_text.splitlines():
+        if ln.startswith("diff --git "):
+            m = re.search(r" b/(.+)$", ln)
+            cur_file = m.group(1).strip() if m else ln
+            out.append("")
+            out.append(f"=== FILE: {cur_file} ===")
+        elif ln.startswith("@@ "):
+            out.append(ln)
+        elif ln.startswith(("Binary files ", "GIT binary patch")):
+            out.append(ln)
+        elif ln.startswith(("+++ ", "--- ", "index ", "new file mode ", "deleted file mode ",
+                            "old mode ", "new mode ", "similarity index ", "rename from ",
+                            "rename to ", "diff --git ")):
+            continue
+        elif ln.startswith(("+", "-")):
+            out.append(ln)
+    return "\n".join(out).strip()
+
+
+def _match_any(path: str, patterns) -> bool:
+    return any(fnmatch.fnmatch(path, p) for p in patterns)
+
+
+def ollama_base_url() -> str:
+    b = BASE_URL.rstrip("/")
+    if b.endswith("/v1"):
+        b = b[:-3]
+    return b.rstrip("/")
+
+
+def _http_json(url: str, payload=None, timeout=5):
+    hdr = {"Content-Type": "application/json"}
+    if API_KEY:
+        hdr["Authorization"] = f"Bearer {API_KEY}"
+    data = None if payload is None else json.dumps(payload).encode("utf-8")
+    req = urllib.request.Request(url, data=data, headers=hdr)
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return json.loads(r.read().decode("utf-8", "replace"))
+
+
+def detect_num_ctx(model: str = MODEL):
+    # Env override is authoritative.
+    env = os.environ.get("TUTORIAL_NUM_CTX", "").strip()
+    if env:
+        try:
+            return int(env), "env:TUTORIAL_NUM_CTX"
+        except ValueError:
+            pass
+
+    base = ollama_base_url()
+    # Ollama /api/show exposes model_info.*.context_length
+    try:
+        obj = _http_json(base + "/api/show", {"model": model}, timeout=5)
+        mi = obj.get("model_info") or {}
+        for k, v in mi.items():
+            if k.endswith("context_length") and isinstance(v, int) and v > 0:
+                return v, f"ollama:/api/show:{k}"
+        params = obj.get("parameters") or ""
+        if isinstance(params, str):
+            m = re.search(r"\bnum_ctx\s+(\d+)", params)
+            if m:
+                return int(m.group(1)), "ollama:/api/show:parameters.num_ctx"
+    except Exception:
+        pass
+
+    # Ollama /api/ps may report active context length for loaded models.
+    try:
+        obj = _http_json(base + "/api/ps", None, timeout=5)
+        for m in obj.get("models") or []:
+            name = m.get("name") or m.get("model") or ""
+            if model and name != model and not name.startswith(model + ":") and not model.startswith(name):
+                continue
+            for k in ("context_length", "num_ctx"):
+                v = m.get(k)
+                if isinstance(v, int) and v > 0:
+                    return v, f"ollama:/api/ps:{k}"
+    except Exception:
+        pass
+    return None, "unknown"
+
+
+def filter_files_for_scope(files, include=None, exclude=None):
+    include = include or []
+    exclude = exclude or []
+    if not include and not exclude:
+        return list(files)
+    out = []
+    for fo in files:
+        fp = fo.get("file", "")
+        if include and not _match_any(fp, include):
+            continue
+        if exclude and _match_any(fp, exclude):
+            continue
+        out.append(fo)
+    return out
+
+
+def diff_for_selected_files(repo_dir: Path, commit_range: str, file_paths):
+    if not file_paths:
+        return ""
+    return run_git(repo_dir, ["diff", "-U3", commit_range, "--", *file_paths])
+
+
+def stat_for_selected_files(repo_dir: Path, commit_range: str, file_paths):
+    if not file_paths:
+        return ""
+    return run_git(repo_dir, ["diff", "--stat", commit_range, "--", *file_paths])
+
+
+def parse_numstat_text(diff_text: str):
+    rows = []
+    cur = None
+    for ln in diff_text.splitlines():
+        if ln.startswith("diff --git "):
+            m = re.search(r" b/(.+)$", ln)
+            name = m.group(1).strip() if m else ""
+            cur = {"file": name, "ins": 0, "del": 0}
+            rows.append(cur)
+        elif cur is None:
+            continue
+        elif ln.startswith("Binary files ") or ln.startswith("GIT binary patch"):
+            continue
+        elif ln.startswith("+") and not ln.startswith("+++ "):
+            cur["ins"] += 1
+        elif ln.startswith("-") and not ln.startswith("--- "):
+            cur["del"] += 1
+    return rows
+
+
+def parse_numstat(repo_dir: Path, commit_range: str):
+    out = run_git(repo_dir, ["diff", "--numstat", commit_range])
+    rows = []
+    for line in out.splitlines():
+        parts = line.split("\t")
+        if len(parts) < 3:
+            continue
+        a, b = parts[0], parts[1]
+        fp = parts[-1].strip()
+        ins = int(a) if a.isdigit() else 0
+        dels = int(b) if b.isdigit() else 0
+        rows.append({"file": fp, "ins": ins, "del": dels})
+    return rows
+
+
+def estimate_digest_chars(ins, dels, n_files, compact=False):
+    if compact:
+        return (ins + dels) * 45 + 120 * max(n_files, 1)
+    return (ins + dels) * 54 + 220 * max(n_files, 1)
+
+
+def estimate_prompt_overhead_chars(log_s: str, diff_stat: str, n_files: int) -> int:
+    # System/user prompt + commit log/stat scaffold included around the diff digest.
+    return len(log_s or "") + len(diff_stat or "") + 1800 + 60 * max(n_files, 1)
+
+
+def chars_budget_for_num_ctx(num_ctx: int, max_tokens: int, overhead_chars: int,
+                             chars_per_token: float = 3.0, safety: float = 0.80) -> int:
+    prompt_tokens_budget = max(int(num_ctx) - int(max_tokens) - 1500, 1024)
+    total_chars = int(prompt_tokens_budget * chars_per_token * safety)
+    return max(total_chars - int(overhead_chars), 1000)
+
+
+def suggest_file_splits(rows, budget_chars, compact=False, overhead_chars=1200):
+    # Greedy bin-packing in original diff order; stable and predictable.
+    groups, cur, cur_size = [], [], 0
+    for r in rows:
+        sz = estimate_digest_chars(r["ins"], r["del"], 1, compact=compact)
+        item = sz
+        if cur and (cur_size + item + overhead_chars > budget_chars):
+            groups.append(cur)
+            cur, cur_size = [], 0
+        cur.append(r)
+        cur_size += item
+    if cur:
+        groups.append(cur)
+    return groups
+
+
+def measured_compact_chars_for_files(repo_dir: Path, commit_range: str, file_paths):
+    d = diff_for_selected_files(repo_dir, commit_range, file_paths)
+    return len(compact_diff_for_digest(d)), len(d)
+
 def extract_files_and_hunks(diff_text):
     raw_hunks, cur_file, cur_hdr, cur_lines = [], "", "", []
 
@@ -1232,7 +1420,58 @@ def main():
         default=None,
         help="Max characters of full diff included in the overview digest (default: 7500; 0 = unlimited; env: TUTORIAL_FIRST_K_CHARS)",
     )
+    ap.add_argument(
+        "--compact-digest",
+        action=argparse.BooleanOptionalAction,
+        default=os.environ.get("TUTORIAL_COMPACT_DIGEST", "0") == "1",
+        help="Use a compact full-diff digest for overview/quiz (keeps all +/-/hunk headers, drops context/noise). Can avoid truncation; off by default (env: TUTORIAL_COMPACT_DIGEST=1).",
+    )
+    ap.add_argument(
+        "--digest-scan",
+        action="store_true",
+        help="Print digest size/truncation report and exit without calling the LLM or writing files.",
+    )
+    ap.add_argument(
+        "--include",
+        action="append",
+        default=[],
+        help="Only include changed files matching this glob (repeatable, e.g. --include 'app.js' --include 'tests/*').",
+    )
+    ap.add_argument(
+        "--exclude",
+        action="append",
+        default=[],
+        help="Exclude changed files matching this glob (repeatable). Applied after --include.",
+    )
+    ap.add_argument(
+        "--list-files",
+        action="store_true",
+        help="List changed files with +/- and estimated raw/compact digest chars, then exit (no LLM, no writes).",
+    )
+    ap.add_argument(
+        "--suggest-splits",
+        action="store_true",
+        help="Suggest file batches that fit --split-budget (or --firstKchars when >0), then exit.",
+    )
+    ap.add_argument(
+        "--split-budget",
+        type=int,
+        default=None,
+        help="Char budget for --suggest-splits digest estimate (defaults to --firstKchars when >0, else 16000).",
+    )
+    ap.add_argument(
+        "--num-ctx",
+        type=int,
+        default=None,
+        help="Override model context window tokens for budget math (env: TUTORIAL_NUM_CTX). Auto-detected from Ollama when possible.",
+    )
+    ap.add_argument(
+        "--auto-budget",
+        action="store_true",
+        help="Compute a safe firstKchars budget from num_ctx/max_tokens/overhead and use it for scan/suggest (zero truncation target).",
+    )
     args = ap.parse_args()
+    first_k_chars_explicit = args.firstKchars is not None
     first_k_chars = (
         args.firstKchars
         if args.firstKchars is not None
@@ -1275,6 +1514,13 @@ def main():
         shutil.rmtree(cache_dir)
 
     print(f"Endpoint {BASE_URL} | Model {MODEL} | Ref {commit_range} -> {target_filename}", flush=True)
+    detected_num_ctx, num_ctx_src = detect_num_ctx()
+    num_ctx = args.num_ctx if args.num_ctx is not None else detected_num_ctx
+    if num_ctx is not None:
+        print(f"[ctx] num_ctx={num_ctx} source={'--num-ctx' if args.num_ctx is not None else num_ctx_src} max_tokens={MAX_TOKENS}", flush=True)
+    else:
+        print(f"[ctx] num_ctx=unknown (set --num-ctx or TUTORIAL_NUM_CTX for auto budgeting)", flush=True)
+
     if commit_range.startswith("pr:"):
         pr_num = commit_range.split(":", 1)[1]
         log_s = subprocess.check_output(["gh", "pr", "view", pr_num], cwd=str(repo_dir), text=True)
@@ -1288,12 +1534,110 @@ def main():
         subject = run_git(repo_dir, ["log", "-n", "1", "--format=%s", commit_sha]).strip()
 
     files = extract_files_and_hunks(full_d)
+    all_files = list(files)
+    try:
+        num_rows = parse_numstat(repo_dir, commit_range)
+    except Exception:
+        num_rows = parse_numstat_text(full_d)
+
+    if args.list_files or args.suggest_splits:
+        print(f"[files] {len(num_rows)} changed files in {commit_range}", flush=True)
+        tot_ins = tot_del = tot_raw = tot_comp = 0
+        for r in num_rows:
+            fp = r["file"]
+            est_r = estimate_digest_chars(r["ins"], r["del"], 1, compact=False)
+            est_c = estimate_digest_chars(r["ins"], r["del"], 1, compact=True)
+            tot_ins += r["ins"]; tot_del += r["del"]; tot_raw += est_r; tot_comp += est_c
+            print(f"  {fp}\t+{r['ins']}\t-{r['del']}\test_raw~{est_r}\test_compact~{est_c}", flush=True)
+        print(f"[files] TOTAL +{tot_ins} -{tot_del} est_raw~{tot_raw} est_compact~{tot_comp}", flush=True)
+        if args.suggest_splits:
+            overhead = estimate_prompt_overhead_chars(log_s, diff_s, len(num_rows))
+            if args.split_budget is not None:
+                budget = args.split_budget
+                budget_src = "--split-budget"
+            elif args.auto_budget:
+                if num_ctx is None:
+                    raise SystemExit("--auto-budget needs --num-ctx or detectable Ollama num_ctx (or TUTORIAL_NUM_CTX).")
+                budget = chars_budget_for_num_ctx(num_ctx, MAX_TOKENS, overhead)
+                budget_src = f"auto(num_ctx={num_ctx},max_tokens={MAX_TOKENS},overhead~{overhead})"
+            elif first_k_chars > 0:
+                budget = first_k_chars
+                budget_src = "--firstKchars"
+            else:
+                budget = 16000
+                budget_src = "default(16000)"
+            groups = suggest_file_splits(num_rows, budget, compact=args.compact_digest, overhead_chars=overhead)
+            mode = "compact" if args.compact_digest else "raw"
+            print(f"[split] budget={budget} source={budget_src} mode={mode} groups={len(groups)} overhead~{overhead}", flush=True)
+            for gi, grp in enumerate(groups, 1):
+                est = sum(estimate_digest_chars(r["ins"], r["del"], 1, compact=args.compact_digest) for r in grp)
+                names = [r["file"] for r in grp]
+                try:
+                    m_comp, m_raw = measured_compact_chars_for_files(repo_dir, commit_range, names)
+                    measured = f" measured_compact={m_comp} measured_raw={m_raw}"
+                except Exception:
+                    measured = ""
+                incl = " ".join(f"--include {shlex.quote(n)}" for n in names)
+                print(f"  group {gi}: files={len(grp)} est_{mode}~{est}{measured}", flush=True)
+                for n in names:
+                    print(f"    - {n}", flush=True)
+                print(f"    cmd: {incl}", flush=True)
+        return
+
+    files = filter_files_for_scope(files, include=args.include, exclude=args.exclude)
+    if not files:
+        raise SystemExit("No files selected after --include/--exclude filters.")
+    selected_paths = [f["file"] for f in files]
+    if args.include or args.exclude:
+        diff_s = stat_for_selected_files(repo_dir, commit_range, selected_paths)
+        full_d = diff_for_selected_files(repo_dir, commit_range, selected_paths)
+        print(f"[scope] selected {len(files)}/{len(all_files)} files via include/exclude", flush=True)
+
     file_list_str = " & ".join(f["file"] for f in files[:3]) + (f" (+{len(files)-3} more)" if len(files) > 3 else "")
     title = args.title or os.environ.get("TUTORIAL_TITLE") or f"Commit {commit_sha} - {subject}"
     subtitle = args.subtitle or os.environ.get("TUTORIAL_SUBTITLE") or f"{repo_dir.name} | {file_list_str}"
-    diff_excerpt = full_d[:first_k_chars] if first_k_chars > 0 else full_d
+    diff_src = compact_diff_for_digest(full_d) if args.compact_digest else full_d
+
+    overhead = estimate_prompt_overhead_chars(log_s, diff_s, len(files))
+    auto_cap = None
+    if args.auto_budget:
+        if args.split_budget is not None:
+            auto_cap = int(args.split_budget)
+        elif num_ctx is not None:
+            auto_cap = chars_budget_for_num_ctx(num_ctx, MAX_TOKENS, overhead)
+    if args.auto_budget and auto_cap is None:
+        print("[budget] --auto-budget requested but num_ctx unknown (set --num-ctx/TUTORIAL_NUM_CTX) and no --split-budget; leaving firstKchars as-is.", flush=True)
+    if args.auto_budget and auto_cap is not None:
+        fits = (len(diff_src) + overhead) <= auto_cap
+        if first_k_chars_explicit:
+            print(f"[budget] --firstKchars explicitly set to {first_k_chars}; auto-budget not overriding (fits_budget={'yes' if fits else 'no'}, budget~{auto_cap}).", flush=True)
+        elif fits:
+            first_k_chars = 0
+            print(f"[budget] auto-budget: fits without truncation (digest+overhead~{len(diff_src)+overhead} <= budget~{auto_cap}); using firstKchars=0", flush=True)
+        else:
+            first_k_chars = auto_cap
+            print(f"[budget] auto-budget: digest+overhead~{len(diff_src)+overhead} exceeds budget~{auto_cap}; setting firstKchars={first_k_chars} (truncation likely). Use --suggest-splits for zero-truncation batches.", flush=True)
+
+    diff_excerpt = diff_src[:first_k_chars] if first_k_chars > 0 else diff_src
     digest = f"{log_s}\n\n{diff_s}\n\n{diff_excerpt}"
+    will_truncate = first_k_chars > 0 and len(diff_src) > first_k_chars
     print(f"Files: {len(files)}, Hunks: {sum(len(f['hunks']) for f in files)}", flush=True)
+    print(
+        f"[digest] mode={'compact' if args.compact_digest else 'raw'} "
+        f"raw={len(full_d)} compact={len(compact_diff_for_digest(full_d))} "
+        f"selected={len(diff_src)} cap={'unlimited' if first_k_chars == 0 else first_k_chars} "
+        f"sent={len(diff_excerpt)} truncated={'yes' if will_truncate else 'no'}",
+        flush=True,
+    )
+    if will_truncate:
+        print(
+            f"[digest] WARNING: overview/quiz diff will be truncated by {len(diff_src) - first_k_chars} chars "
+            f"(use --compact-digest and/or raise --firstKchars, or 0 for unlimited).",
+            flush=True,
+        )
+    if args.digest_scan:
+        print("[digest] scan only; exiting (--digest-scan).", flush=True)
+        return
 
     ov_p = (
         f"Analyze change {commit_range} ({subject}). Return JSON with keys: "

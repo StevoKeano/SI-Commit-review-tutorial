@@ -70,7 +70,15 @@ python3 build_pr_tutorial.py --repo /path/to/repo --ref <sha|range|pr:num> --dat
 | `--title`, `--label` | `TUTORIAL_TITLE` | Page title override |
 | `--subtitle` | `TUTORIAL_SUBTITLE` | Page subtitle override |
 | `--date` | `TUTORIAL_DATE` | `YYYY-MM-DD` filename prefix (default: today) |
-| `--firstKchars` | `TUTORIAL_FIRST_K_CHARS` | `7500` | Max characters of the full diff included in the overview digest. Set to `0` for unlimited (no truncation). |
+| `--firstKchars` | `TUTORIAL_FIRST_K_CHARS` | Max chars of diff included in the overview/quiz digest (default: `7500`). `0` = unlimited. Truncates input; does not split files/hunks. |
+| `--compact-digest` / `--no-compact-digest` | `TUTORIAL_COMPACT_DIGEST=1` | Compact overview/quiz digest: keeps `=== FILE ===`, `@@` hunk headers, and `+/-` lines; drops unchanged context/meta. Off by default. |
+| `--digest-scan` | — | Dry run: print digest sizes + truncation report, then exit (no LLM, no writes). |
+| `--include` / `--exclude` | — | Repeatable glob filters for changed files (scope hunks + digest to selected files). |
+| `--list-files` | — | List changed files with `+/-` and estimated raw/compact digest chars, then exit. |
+| `--suggest-splits` | — | Suggest file batches that fit a budget (measured compact/raw per batch), then exit. |
+| `--split-budget` | — | Char budget for `--suggest-splits` (default: `--firstKchars` when >0, else `16000`). |
+| `--num-ctx` | `TUTORIAL_NUM_CTX` | Model context window (tokens) for budget math. Auto-detected from Ollama (`/api/show`, `/api/ps`) when possible. |
+| `--auto-budget` | — | Compute safe `firstKchars` from `num_ctx - max_tokens - overhead`. If it fits, keeps `0` (no truncation); if not, caps and warns to split. Explicit `--firstKchars` wins. |
 | `--no-push` | — | Write HTML locally without staging, committing, or pushing |
 | `--fresh` | — | Ignore cached batch outputs and regenerate everything |
 
@@ -84,6 +92,7 @@ Configure where the generator sends prompts using environment variables:
 | `TUTORIAL_MODEL` | Model name (e.g. `qwen4-cc:latest`) |
 | `TUTORIAL_API_KEY` | API key for authenticated/remote endpoints (falls back to `STRATA_API_KEY`) |
 | `TUTORIAL_MAX_TOKENS` | Max output tokens per batch (default: `8192`) |
+| `TUTORIAL_NUM_CTX` | Override detected model context window (tokens) for `--auto-budget` |
 | `OLLAMA_NO_THINK` | Set `1` to disable thinking mode on Ollama models (default: `1`) |
 | `USE_REASONING_PARAMS` | Set `1` to send reasoning parameters (auto-enabled if `:8081` is in `TUTORIAL_BASE_URL`) |
 
@@ -112,6 +121,95 @@ python3 build_pr_tutorial.py --repo ~/dev/my-repo --ref HEAD --no-push
 ## Caching & Resuming
 
 Each validated LLM batch is cached under `/tmp/pr_tut_cache_<slug>/`. If a run fails partway through, simply re-run the exact same command **without** `--fresh` to resume from the failed batch.
+
+## Context Limits, Truncation & Batching
+
+Large commits can overflow an LLM context window. The generator has two different “limits”:
+
+- **Input (overview/quiz digest)**: controlled by `--firstKchars` / `--compact-digest` / `--auto-budget`. This is what caused `HTTP 400 Bad Request` on a big commit when the full raw diff was sent.
+- **Output (model response)**: controlled by `TUTORIAL_MAX_TOKENS` (default `8192`). Hitting this shows `Truncated at 8192` (or a schema error like missing `edgeCases` if JSON was cut mid-way).
+
+What is compacted (and what is not):
+- `--compact-digest` keeps all changed files/hunks represented as `=== FILE ===` + `@@` headers + `+/-` lines. It drops unchanged context and diff metadata.
+- It saves little on mostly-new/added code (no context to drop). Example (a925b97, 14 files / 61 hunks / +2033 -25): raw `111,066` chars -> compact `99,132` (~10.7% smaller). `proactive_daemon.py` barely shrinks (`15,134 -> 15,029`) because it’s mostly additions.
+- `--firstKchars` only caps/truncates the overview/quiz digest. **Section 3 “Show Me the Code” is not truncated by `firstKchars`** (it uses per-hunk batches).
+
+### ctx sizing (rule of thumb)
+
+`num_ctx` must fit: prompt/digest input + model output (`TUTORIAL_MAX_TOKENS`) + overhead. Rough safe char budget used by `--auto-budget`:
+
+`budget_chars ~= (num_ctx - TUTORIAL_MAX_TOKENS - 1500) * 3.0 * 0.80 - overhead`
+
+(Heuristic: tokenization varies by model/content; always confirm with `--digest-scan`.)
+
+| num_ctx | max_tokens | safe digest budget (approx) | a925b97 compact (99,132 chars) |
+| ---: | ---: | ---: | --- |
+| 32768 | 8192 | ~50k chars | does **not** fit whole commit -> split into file batches |
+| 65536 | 8192 | ~129k chars | fits (zero truncation) |
+| 65536 | 16384 | ~109k chars | fits (more room for JSON output) |
+| 131072 | 8192 | ~287k chars | fits easily |
+
+Ways to “double” usable context:
+- **Runtime/model load (fastest):** raise Ollama `num_ctx` (e.g. 32768 -> 65536 -> 131072) if VRAM allows. Re-scan after.
+- **Quantization (more room, lower VRAM):** move from `f16`/`bf16` to `q8_0` or `q4_K_M` to free VRAM for larger `num_ctx` (quality tradeoff depends on model/task). Keep the same model family when possible and verify output quality.
+- **Split the work (no quality/VRAM tradeoff):** generate multiple tutorials by file scope; gives zero truncation per batch.
+
+### Dry-run workflow (what to look for)
+
+Always scan before a real run. `--digest-scan` makes no LLM calls and writes no files.
+
+```bash
+# 1) Inspect files + estimated sizes (from git numstat)
+python3 build_pr_tutorial.py --ref a925b97 --repo ~/dev/ContextCut-PRO --list-files
+
+# 2) Suggest file batches for a budget (measured compact/raw per group)
+python3 build_pr_tutorial.py --ref a925b97 --repo ~/dev/ContextCut-PRO \
+  --compact-digest --num-ctx 32768 --auto-budget --suggest-splits
+
+# 3) Scan a specific batch/scope (ground truth)
+OLLAMA_NO_THINK=0 USE_REASONING_PARAMS=0 python3 build_pr_tutorial.py \
+  --ref a925b97 --repo ~/dev/ContextCut-PRO --compact-digest --num-ctx 65536 --auto-budget \
+  --include orchestrator.py --include coding_agent.py --digest-scan
+```
+
+What to look for:
+- `[ctx] num_ctx=... max_tokens=...` — confirms the context/output budget assumptions.
+- `[budget] ... fits ... using firstKchars=0` vs `exceeds budget ... setting firstKchars=... (truncation likely)`.
+- `[digest] ... cap=... sent=... truncated=yes/no` — **this is the decision line**. For zero-truncation overview/quiz input, want `truncated=no`.
+- `[split] ... groups=N` and each group’s `measured_compact=...` — use measured sizes (estimates are rough).
+
+### When to split / when to use hunks
+
+- **Whole commit fits (`truncated=no`, cap unlimited):** run once.
+- **Whole commit does not fit:** split by file batches (`--include` per run, unique `--slug`, `--no-push` on all but last). Re-scan each batch.
+- **A single file is bigger than the budget:** file-splitting is not enough; split by hunk range (planned: hunk-range selection). Workaround: raise `num_ctx`, or run with a safe cap and accept overview/quiz truncation (section 3 still shows full per-hunk code).
+- **Output truncated (`Truncated at 8192`) but input fits:** raise `TUTORIAL_MAX_TOKENS` (e.g. 16384 at 64k/128k ctx) or split into smaller batches to reduce JSON size.
+
+### Example: a925b97 (14 files, 61 hunks)
+
+```bash
+# Dry-run: 64k ctx fits whole commit (zero truncation)
+OLLAMA_NO_THINK=0 USE_REASONING_PARAMS=0 TUTORIAL_MAX_TOKENS=16384 python3 build_pr_tutorial.py \
+  --ref a925b97 --repo ~/dev/ContextCut-PRO --compact-digest --num-ctx 65536 --auto-budget --digest-scan
+# -> [budget] ... fits ... firstKchars=0
+# -> [digest] ... cap=unlimited sent=99132 truncated=no
+
+# Dry-run: 32k ctx does NOT fit whole commit -> auto-caps, suggests splitting
+python3 build_pr_tutorial.py --ref a925b97 --repo ~/dev/ContextCut-PRO \
+  --compact-digest --num-ctx 32768 --auto-budget --suggest-splits
+# -> budget~50671 ... groups=3 (measured ~39.2k / 45.5k / 14.5k compact)
+
+# Generate one batch (repeat per group; unique slug; --no-push except last)
+OLLAMA_NO_THINK=0 USE_REASONING_PARAMS=0 TUTORIAL_MAX_TOKENS=16384 python3 build_pr_tutorial.py \
+  --ref a925b97 --repo ~/dev/ContextCut-PRO --date 2026-12-15 \
+  --slug a925b97-p2-proxy-daemon --label "a925b97 part 2 - proxy/daemon/router" \
+  --compact-digest --num-ctx 32768 --auto-budget --no-push \
+  --include proactive_daemon.py --include qdrant_proxy_final.py --include tests/test_fast_router.py
+```
+
+Notes:
+- `--auto-budget` is a heuristic; confirm with `--digest-scan`. If you pass `--firstKchars` explicitly, it is honored (not overridden).
+- Non-Ollama endpoints: set `TUTORIAL_NUM_CTX`/`--num-ctx` manually (auto-detect is Ollama-specific).
 
 ## Inspiration & Credits
 
