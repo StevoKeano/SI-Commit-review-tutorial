@@ -97,15 +97,15 @@ BASELINE_HTML = r"""<!DOCTYPE html>
   #proseTray.collapsed { max-height:36px; overflow:hidden; padding:6px 16px; }
   .tray-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:10px; }
   .tray-head strong { font-size:12.5px; color:var(--accent); }
-  .prose { max-width:74ch; font-size:14.5px; line-height:1.66; color:#d7e2f1; }
+  .prose { width:100%; max-width:none; font-size:14.5px; line-height:1.66; color:#d7e2f1; }
   .prose p { margin:0 0 11px; }
   .prose p:last-child { margin-bottom:0; }
   .prose code, .sr-card code, .fq-item code { font-family:var(--mono); font-size:0.87em; background:#16233a; color:#bae6fd; padding:1px 5px; border-radius:4px; }
-  .tradeoff-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:10px; margin:12px 0; max-width:920px; }
+  .tradeoff-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:10px; margin:12px 0; width:100%; max-width:none; }
   .to-card { background:var(--card); border:1px solid var(--border2); border-radius:8px; padding:10px 12px; font-size:13px; line-height:1.5; }
   .to-card h4 { margin:0 0 4px; color:var(--warn); font-size:13px; }
   #literatePane, #finalQuizPane { display:none; width:100%; height:100%; overflow-y:auto; padding:26px 34px 80px; background:var(--bg); }
-  .lit-inner { max-width:960px; margin:0 auto; }
+  .lit-inner { width:100%; max-width:none; margin:0; }
   .lit-intro { margin-bottom:24px; padding-bottom:16px; border-bottom:1px solid var(--border); }
   .lit-intro h2 { margin:0 0 6px; font-size:22px; }
   .file-section { margin:30px 0 42px; }
@@ -125,7 +125,7 @@ BASELINE_HTML = r"""<!DOCTYPE html>
   .c-ln.d-del { background:rgba(255,107,107,0.13); color:#fecaca; }
   .c-ln.d-hdr { background:rgba(127,209,255,0.11); color:#bae6fd; font-weight:600; }
   .c-ln.d-ctx { color:#cbd5e1; }
-  .sr-card { background:#101b2e; border:1px solid var(--border2); border-radius:9px; padding:13px 15px; margin:14px 0; max-width:780px; }
+  .sr-card { background:#101b2e; border:1px solid var(--border2); border-radius:9px; padding:13px 15px; margin:14px 0; width:100%; max-width:none; }
   .sr-head { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-bottom:7px; font-size:11px; }
   .sr-badge { font-family:var(--mono); padding:2px 7px; border-radius:999px; background:var(--card); border:1px solid var(--border2); color:var(--accent); }
   .sr-badge.spiral { color:#fde68a; border-color:rgba(251,191,36,0.45); }
@@ -146,7 +146,7 @@ BASELINE_HTML = r"""<!DOCTYPE html>
   .rate-btn.r-easy { border-color:var(--ok); color:#bbf7d0; }
   .requeue-box { margin-top:28px; padding:16px 18px; background:#161f33; border:1px dashed var(--warn); border-radius:10px; }
   .requeue-box h3 { margin:0 0 6px; font-size:15px; color:#fde68a; }
-  .fq-inner { max-width:780px; margin:0 auto; }
+  .fq-inner { width:100%; max-width:none; margin:0; }
   .fq-head { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:10px; margin-bottom:18px; border-bottom:1px solid var(--border); padding-bottom:12px; }
   .fq-head h2 { margin:0; font-size:22px; }
   .score-pill { font-family:var(--mono); font-size:13px; padding:4px 10px; border-radius:999px; background:var(--card); border:1px solid var(--accent); color:var(--accent); }

@@ -281,3 +281,17 @@ def test_baseline_html_defaults_three_view_to_hidden():
     assert "loadModule(modules[0]);\nsetThreeHidden(true);" in bpt.BASELINE_HTML
     assert "let threeHidden = false;" not in bpt.BASELINE_HTML
     assert ">Hide 3D</button>" not in bpt.BASELINE_HTML
+
+
+def test_baseline_html_uses_full_width_content_and_scrolling_code():
+    assert ".prose { width:100%; max-width:none;" in bpt.BASELINE_HTML
+    assert ".tradeoff-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:10px; margin:12px 0; width:100%; max-width:none; }" in bpt.BASELINE_HTML
+    assert ".lit-inner { width:100%; max-width:none; margin:0; }" in bpt.BASELINE_HTML
+    assert ".sr-card { background:#101b2e; border:1px solid var(--border2); border-radius:9px; padding:13px 15px; margin:14px 0; width:100%; max-width:none; }" in bpt.BASELINE_HTML
+    assert ".fq-inner { width:100%; max-width:none; margin:0; }" in bpt.BASELINE_HTML
+    assert "max-width:74ch" not in bpt.BASELINE_HTML
+    assert "max-width:960px" not in bpt.BASELINE_HTML
+    assert "max-width:780px" not in bpt.BASELINE_HTML
+    assert "margin:12px 0; max-width:920px; }" not in bpt.BASELINE_HTML
+    assert ".code-lines { overflow-x:auto;" in bpt.BASELINE_HTML
+    assert ".c-ln { white-space:pre;" in bpt.BASELINE_HTML
